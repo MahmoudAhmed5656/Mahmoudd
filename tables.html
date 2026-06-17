@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — تنظيم الصالة والطاولات</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg:        #09090b;
+  --surface:   #121214;
+  --surface2:  #18181b;
+  --border:    #222225;
+  --gold:      #ecd599;
+  --gold-dim:  #cca864;
+  --green:     #34d399;
+  --red:       #f87171;
+  --blue:      #a5f3fc;
+  --purple:    #e9d5ff;
+  --text:      #f4f4f5;
+  --muted:     #71717a;
+  --radius:    12px;
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  z-index: 50;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sidebar-logo .icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(245,158,11,.25);
+}
+.sidebar-logo .name { font-size: 15px; font-weight: 900; line-height: 1.2; }
+.sidebar-logo .name span { color: var(--gold); }
+.sidebar-logo .ver { font-size: 10px; color: var(--muted); }
+
+.sidebar-user {
+  padding: 14px 16px; margin: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--purple), #6d28d9);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.user-info .uname { font-size: 13px; font-weight: 700; }
+.user-info .urole {
+  font-size: 11px; color: var(--gold); background: rgba(245,158,11,.1);
+  padding: 1px 8px; border-radius: 20px; display: inline-block; margin-top: 2px;
+}
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-section-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  cursor: pointer; transition: background .15s, color .15s;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  position: relative; text-decoration: none; border: none; background: none;
+  width: 100%; text-align: right; font-family: 'Inter', 'Cairo', sans-serif;
+}
+.nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active {
+  background: rgba(236, 213, 153, 0.04) !important; color: var(--gold) !important;
+  border-right: 3px solid var(--gold) !important;
+  border-radius: 6px;
+}
+.nav-item.active::before {
+  display: none !important;
+}
+
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.btn-logout {
+  width: 100%; padding: 10px; background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.2); border-radius: 10px;
+  color: #fca5a5; font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-logout:hover { background: rgba(239,68,68,.2); }
+
+/* ============================================================
+   MAIN
+============================================================ */
+.main {
+  flex: 1;
+  margin-right: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* topbar */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 28px; height: 64px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 40;
+}
+.topbar-title { font-size: 18px; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+
+.topbar-date {
+  font-size: 13px; color: var(--muted); background: var(--surface2);
+  padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border);
+}
+
+/* ============================================================
+   CONTENT
+============================================================ */
+.content { padding: 28px; flex: 1; display: flex; flex-direction: column; gap: 24px; }
+
+/* Filter bar top */
+.tables-header-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.status-filters {
+  display: flex; gap: 8px;
+}
+.filter-btn {
+  padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: 'Cairo', sans-serif; transition: all .15s;
+}
+.filter-btn.active {
+  background: rgba(245,158,11,.1); border-color: var(--gold); color: var(--gold);
+}
+
+.btn-add {
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border: none; border-radius: 8px; padding: 10px 20px; color: #000;
+  font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* Bento Grid table layout */
+.tables-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;
+}
+
+.table-card {
+  background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius);
+  padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
+  min-height: 190px; cursor: pointer; transition: all .2s ease;
+  position: relative; overflow: hidden;
+}
+.table-card:hover {
+  transform: translateY(-4px); border-color: rgba(245,158,11,0.3);
+  box-shadow: 0 8px 24px rgba(0,0,0,.3);
+}
+
+.table-card::after {
+  content: ''; position: absolute; top:0; left:0; right: 0; height: 5px; background: var(--muted);
+}
+.table-card.busy::after { background: var(--red); }
+.table-card.free::after { background: var(--green); }
+.table-card.reserved::after { background: var(--blue); }
+
+.table-num { font-size: 24px; font-weight: 900; color: var(--text); }
+.table-zone { font-size: 12px; color: var(--muted); margin-bottom: 12px; font-weight: 700; }
+
+.table-stat-badge {
+  display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 10px; border-radius: 12px;
+  align-self: flex-start; margin-bottom: 14px;
+}
+.table-card.busy .table-stat-badge { background: rgba(239,68,68,.12); color: var(--red); }
+.table-card.free .table-stat-badge { background: rgba(16,185,129,.12); color: var(--green); }
+.table-card.reserved .table-stat-badge { background: rgba(59,130,246,.12); color: var(--blue); }
+
+.table-order-info {
+  border-top: 1px dashed var(--border); padding-top: 10px; display: flex; justify-content: space-between; align-items: center;
+}
+.table-total { font-size: 16px; font-weight: 900; color: var(--gold); }
+.table-waiter { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+/* Modals */
+.overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.75); backdrop-filter: blur(5px);
+  align-items: center; justify-content: center;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 28px; width: 440px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--gold); }
+.modal-close {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.form-group input, .form-group select {
+  width: 100%; background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-family: 'Cairo', sans-serif;
+  color: var(--text); outline: none; transition: border-color .15s;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 24px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 999; transition: transform .3s;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏪</div>
+    <div>
+      <div class="name">Cashier<span>System</span></div>
+      <div class="ver">v1.0.0</div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <div class="uname" id="userName">—</div>
+      <div class="urole" id="userRole">—</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">الرئيسية</div>
+    <button class="nav-item" onclick="navigate('dashboard.html')">
+      <span class="nav-icon">📊</span> الداشبورد
+    </button>
+
+    <div class="nav-section-title">المبيعات</div>
+    <button class="nav-item" onclick="navigate('pos.html')">
+      <span class="nav-icon">🛒</span> الكاشير (POS)
+    </button>
+    <button class="nav-item" onclick="navigate('orders.html')">
+      <span class="nav-icon">📝</span> سجل الفواتير
+    </button>
+    <button class="nav-item active" onclick="navigate('tables.html')">
+      <span class="nav-icon">🪑</span> الطاولات
+    </button>
+    <button class="nav-item" onclick="navigate('delivery.html')">
+      <span class="nav-icon">🛵</span> الديليفري
+    </button>
+
+    <div class="nav-section-title">المخزون</div>
+    <button class="nav-item" onclick="navigate('inventory.html')">
+      <span class="nav-icon">📦</span> المخزن والمشتريات
+    </button>
+
+    <div class="nav-section-title">الحسابات</div>
+    <button class="nav-item" onclick="navigate('accounts.html')">
+      <span class="nav-icon">💰</span> الحسابات اليومية
+    </button>
+    <button class="nav-item" onclick="navigate('expenses.html')">
+      <span class="nav-icon">💸</span> المصروفات
+    </button>
+
+    <div class="nav-section-title">الأشخاص</div>
+    <button class="nav-item" onclick="navigate('crm.html')">
+      <span class="nav-icon">👥</span> العملاء والموردين
+    </button>
+
+    <div class="nav-section-title">الإعدادات والأمان</div>
+    <button class="nav-item" onclick="navigate('settings.html')">
+      <span class="nav-icon">⚙️</span> الإعدادات والربط
+    </button>
+    <button class="nav-item" onclick="navigate('guard.html')">
+      <span class="nav-icon">🛡️</span> الرقابة والجارد
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="doLogout()">
+      🚪 تسجيل الخروج
+    </button>
+  </div>
+</aside>
+
+<!-- ============================================================
+     MAIN
+============================================================ -->
+<div class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <span class="topbar-title">🪑 إدارة وحجوزات طاولات صالة الطعام</span>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topbarDate">—</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <div class="tables-header-row">
+      <div class="status-filters">
+        <button class="filter-btn active" id="filter-all" onclick="filterTables('all')">الكل (0)</button>
+        <button class="filter-btn" id="filter-free" onclick="filterTables('free')">🟢 فارغة</button>
+        <button class="filter-btn" id="filter-busy" onclick="filterTables('busy')">🔴 مشغولة</button>
+        <button class="filter-btn" id="filter-reserved" onclick="filterTables('reserved')">🔵 محجوزة</button>
+      </div>
+
+      <button class="btn-add" onclick="openAddTableModal()">➕ إضافة وتصميم طاولة صالة</button>
+    </div>
+
+    <!-- Bento style tables visual grids -->
+    <div class="tables-grid" id="tablesGridContainer">
+      <!-- Dynamic list table-card elements -->
+    </div>
+
+  </div>
+</div>
+
+<!-- ==========================================
+     MODALS
+     ========================================== -->
+
+<!-- Create/Edit Table Modal -->
+<div class="overlay" id="tableModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="tableModalTitle">إضافة طاولة صالة طعام جديدة</span>
+      <button class="modal-close" onclick="closeModal('tableModal')">✕</button>
+    </div>
+    <input type="hidden" id="tableId">
+    <div class="form-group">
+      <label>رقم الطاولة أو الرمز التعريفي *</label>
+      <input type="text" id="tableNum" placeholder="مثال: طاولة 14" required>
+    </div>
+    <div class="form-group">
+      <label>الموقع / قسم الصالة *</label>
+      <select id="tableZone">
+        <option value="صالة العوائل الرئيسية">قسم صالة العوائل</option>
+        <option value="تراس الهواء الخارجي">تراس الهواء المفتوح (الرووف)</option>
+        <option value="صالة الشباب والبار">صالة الشباب والطلب الفردي</option>
+        <option value="كابينة مغلقة فاخرة">كابينة عازل مغلقة (Vip)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>نوع السعة القصوى للأفراد (عدد المقاعد)</label>
+      <select id="tableSeats">
+        <option value="مقعدين">مقعدين (Seating for 2)</option>
+        <option value="4 مقاعد">4 مقاعد (Seating for 4)</option>
+        <option value="6 مقاعد">6 مقاعد (Seating for 6)</option>
+        <option value="طاولة مأدبة عريضة">طاولة مأدبة عريضة للولائم</option>
+      </select>
+    </div>
+    <button class="btn-add" style="width:100%; margin-top:10px;" onclick="saveTable()">تثبيت وتصميم الطاولة بالقسم 💾</button>
+  </div>
+</div>
+
+<!-- Action Options Click on Table Modal -->
+<div class="overlay" id="tableActionsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="tableActionTitle">التحكم في الطاولة</span>
+      <button class="modal-close" onclick="closeModal('tableActionsModal')">✕</button>
+    </div>
+    <input type="hidden" id="actTableId">
+    
+    <div class="form-group" style="background:var(--surface2); padding:16px; border-radius:8px; margin-bottom:14px; text-align:center;">
+      <div style="font-size:12px; color:var(--muted)">إجمالي طلبات الطاولة المفتوحة حالياً</div>
+      <div style="font-weight:900; font-size:24px; color:var(--gold);" id="actTableTotal">0 ج</div>
+      <!-- تفاصيل وجبات الطاولة داخل المودال -->
+      <div id="actTableItemsDetail" style="margin-top:10px; font-size:12px; color:#ffffff; text-align:right; max-height:150px; overflow-y:auto; border-top:1px dashed var(--border); padding-top:10px; display:none; line-height: 1.5;"></div>
+    </div>
+
+    <div class="form-group">
+      <label>تحديث حالة الطاولة الجارية</label>
+      <select id="actTableState" onchange="toggleStateInputs()">
+        <option value="free">🟢 فارغة ومهيأة للزبائن</option>
+        <option value="busy">🔴 مشغولة وعليها وجبة</option>
+        <option value="reserved">🔵 محجوزة مسبقاً باسم عميل</option>
+      </select>
+    </div>
+
+    <!-- conditional busy inputs -->
+    <div id="busyInputs" class="form-group" style="display:none;">
+      <div style="margin-bottom:12px;">
+        <label>تعيين كابتن الصالة (الويتر) المباشر *</label>
+        <div style="display:flex; gap:8px;">
+          <select id="actTableWaiter" style="flex:1;">
+            <!-- Will be populated dynamically -->
+          </select>
+          <button type="button" class="btn-primary" onclick="openAddWaiterPrompt()" style="padding: 0 10px; font-size: 11px; white-space: nowrap; height: 38px;">➕ ويتر جديد</button>
+        </div>
+      </div>
+      <div>
+        <label>تعديل إجمالي الطلبات (ج)</label>
+        <input type="number" id="actTableOrderTotal" value="0" min="0">
+      </div>
+    </div>
+
+    <!-- conditional reserved inputs -->
+    <div id="reservedInputs" class="form-group" style="display:none;">
+      <div style="margin-bottom:12px;">
+        <label>اسم العميل الحاجز *</label>
+        <input type="text" id="reserveCustomerName" placeholder="مثال: م. أحمد عبد العزيز" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff;">
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>ميعاد وتاريخ الحضور *</label>
+        <input type="datetime-local" id="reserveTime" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff;">
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>محمول العميل</label>
+        <input type="text" id="reserveCustomerPhone" placeholder="مثال: 01012345678" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff;">
+      </div>
+      <div>
+        <label>تفاصيل وملاحظات (عدد الأفراد، طلبات مسبقة)</label>
+        <input type="text" id="reserveNotes" placeholder="مثال: 5 أفراد، توريد عصائر فورية" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff;">
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button class="btn-add" style="flex:1;" onclick="applyTableAction()">حفظ وتطبيق 💾</button>
+      <button class="btn-add" style="background:var(--surface2); border:1px solid var(--border); color:#fff;" onclick="quickPOSOnTable()">🛒 فتح بالكاشير (POS)</button>
+    </div>
+    
+    <button class="btn-logout" style="width:100%; margin-top:14px; background:rgba(239,68,68,.1); color:var(--red);" onclick="deleteTableFromHall()">🗑 حذف وإزالة الطاولة بالكامل</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// DB helpers
+const DB = {
+  getUsers:   () => JSON.parse(localStorage.getItem('cs_users')   || '[]'),
+  getSession: () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession: () => localStorage.removeItem('cs_session'),
+  getTables:  () => JSON.parse(localStorage.getItem('cs_tables')  || '[]'),
+  saveTables: (d) => localStorage.setItem('cs_tables', JSON.stringify(d)),
+};
+
+const session = DB.getSession();
+if (!session) { 
+  window.location.href = 'index.html'; 
+}
+
+function enforcePermissions() {
+  if (!session) return;
+  const role = session.role;
+  const page = window.location.pathname.split('/').pop() || 'tables.html';
+
+  const FORBIDDEN_PAGES = {
+    cashier: ['inventory.html', 'expenses.html', 'crm.html', 'settings.html'],
+    manager: ['inventory.html', 'settings.html', 'hr.html', 'pos.html'],
+    accountant: ['pos.html', 'orders.html', 'tables.html', 'delivery.html', 'settings.html']
+  };
+
+  const SAFE_PAGES = {
+    cashier: 'pos.html',
+    manager: 'dashboard.html',
+    accountant: 'dashboard.html',
+    admin: 'dashboard.html'
+  };
+
+  if (FORBIDDEN_PAGES[role] && FORBIDDEN_PAGES[role].includes(page)) {
+    window.location.href = SAFE_PAGES[role] || 'index.html';
+    return;
+  }
+
+  const navItems = document.querySelectorAll('.sidebar-nav .nav-item, .sidebar-nav button.nav-item');
+  navItems.forEach(item => {
+    const clickAttr = item.getAttribute('onclick') || '';
+    if (FORBIDDEN_PAGES[role]) {
+      const isForbidden = FORBIDDEN_PAGES[role].some(p => clickAttr.includes(p));
+      if (isForbidden) {
+        item.style.display = 'none';
+      }
+    }
+  });
+
+  // Hide empty section titles
+  const sections = document.querySelectorAll('.sidebar-nav .nav-section-title');
+  sections.forEach(sec => {
+    let next = sec.nextElementSibling;
+    let hasVisibleItem = false;
+    while (next && !next.classList.contains('nav-section-title')) {
+      if (next.classList.contains('nav-item') && next.style.display !== 'none') {
+        hasVisibleItem = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    if (!hasVisibleItem) {
+      sec.style.display = 'none';
+    }
+  });
+}
+window.addEventListener('DOMContentLoaded', enforcePermissions);
+
+const ROLES = { admin: 'أدمن', cashier: 'كاشير', manager: 'مدير' };
+const ROLE_ICONS = { admin:'👑', cashier:'💰', manager:'📊' };
+
+if (session) {
+  document.getElementById('userName').textContent  = session.fullName || session.username;
+  document.getElementById('userRole').textContent  = ROLES[session.role] || session.role;
+  document.getElementById('userAvatar').textContent = ROLE_ICONS[session.role] || '👤';
+}
+
+function updateDate() {
+  const now = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('topbarDate').textContent = now.toLocaleDateString('ar-EG', opts);
+}
+updateDate();
+
+// Initialize tables if empty
+function seedInitial() {
+  if (DB.getTables().length === 0) {
+    DB.saveTables([
+      { id: 1, number: 'طاولة 1', zone: 'صالة العوائل الرئيسية', seats: '4 مقاعد', status: 'free', waiter: 'وليد صبحي صالة', total: 0 },
+      { id: 2, number: 'طاولة VIP', zone: 'كابينة مغلقة فاخرة', seats: 'طاولة مأدبة عريضة', status: 'busy', waiter: 'وليد صبحي صالة', total: 480 },
+      { id: 3, number: 'طاولة 8', zone: 'تراس الهواء الخارجي', seats: ' مقعدين', status: 'reserved', waiter: '—', total: 0 },
+      { id: 4, number: 'طاوبة 11 Outdoor', zone: 'تراس الهواء الخارجي', seats: '4 مقاعد', status: 'free', waiter: '—', total: 0 }
+    ]);
+  }
+}
+seedInitial();
+
+let currentFilter = 'all';
+
+function renderTables() {
+  const list = DB.getTables();
+  const container = document.getElementById('tablesGridContainer');
+
+  const filtered = list.filter(t => {
+    if (currentFilter === 'all') return true;
+    return t.status === currentFilter;
+  });
+
+  // Update headers count indicators
+  document.getElementById('filter-all').textContent = `الكل (${list.length})`;
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding:40px; color:var(--muted)">لا يوجد طاولات تتبع هذه الحالة المصنفة حالياً</div>`;
+    return;
+  }
+
+  const stateNames = { free: '🟢 فارغة', busy: '🔴 مشغولة وعليها وجبة', reserved: '🔵 محجوزة مسبقاً' };
+
+  container.innerHTML = filtered.map(t => {
+    let orderInfoContent = '';
+    if (t.status === 'busy') {
+      let itemsListStr = '';
+      if (t.items && Array.isArray(t.items)) {
+        itemsListStr = `
+          <div class="table-items-detail" style="font-size: 11px; text-align: right; color: var(--gold); border-top: 1px dotted var(--border); margin-top: 8px; padding-top: 6px; line-height: 1.4;">
+            ${t.items.map(item => `• ${item.name} (${item.qty})`).join('<br>')}
+          </div>
+        `;
+      }
+      orderInfoContent = `
+        <div class="table-order-info" style="flex-direction: column; align-items: stretch; gap: 4px; border-top: 1px dashed var(--border); padding-top: 10px;">
+          <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:12px;">
+            <span class="table-total">${t.total} ج</span>
+            <span class="table-waiter">👤 ${t.waiter || '—'}</span>
+          </div>
+          ${itemsListStr}
+        </div>
+      `;
+    } else if (t.status === 'reserved') {
+      orderInfoContent = `
+        <div class="table-order-info" style="flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; border-top: 1px dashed var(--border); padding-top: 10px;">
+          <div style="font-weight:700; color:var(--blue); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;">👤 ع: ${t.reserveCust || 'مجهول'}</div>
+          <div style="font-size:11px; color:var(--muted)">🕒 وقت: ${t.reserveTime ? new Date(t.reserveTime).toLocaleString('ar-EG', {month:'short', day:'numeric', hour:'numeric', minute:'numeric'}) : 'غير محدد'}</div>
+          ${t.reserveNotes ? `<div style="font-size:10px; color:var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${t.reserveNotes}">📝 ${t.reserveNotes}</div>` : ''}
+        </div>
+      `;
+    } else {
+      orderInfoContent = `
+        <div class="table-order-info" style="opacity:0.5;">
+          <span>0.00 ج</span>
+          <span>لا يوجد ويتر</span>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="table-card ${t.status}" onclick="manageTableActions(${t.id})">
+        <div>
+          <div class="table-num">🪑 ${t.number}</div>
+          <div class="table-zone">🗺️ ${t.zone} (${t.seats})</div>
+          <div class="table-stat-badge">${stateNames[t.status]}</div>
+        </div>
+        ${orderInfoContent}
+      </div>
+    `;
+  }).join('');
+}
+
+function filterTables(statusVal) {
+  currentFilter = statusVal;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.id === 'filter-' + statusVal));
+  renderTables();
+}
+
+function openAddTableModal() {
+  document.getElementById('tableId').value = '';
+  document.getElementById('tableNum').value = '';
+  document.getElementById('tableModalTitle').textContent = 'إضافة وتصميم طاولة صالة طعام جديدة';
+  openModal('tableModal');
+}
+
+function saveTable() {
+  const id = document.getElementById('tableId').value;
+  const number = document.getElementById('tableNum').value.trim();
+  const zone = document.getElementById('tableZone').value;
+  const seats = document.getElementById('tableSeats').value;
+
+  if (!number) return showToast('يرجى كتابة رقم أو رمز الطاولة', 'error');
+
+  const list = DB.getTables();
+  if (id) {
+    const idx = list.findIndex(t => t.id == id);
+    if (idx >= 0) list[idx] = { ...list[idx], number, zone, seats };
+  } else {
+    list.push({ id: Date.now(), number, zone, seats, status: 'free', waiter: '—', total: 0 });
+  }
+
+  DB.saveTables(list);
+  closeModal('tableModal');
+  showToast('تم حفظ وتصميم رقعة الطاولة بنجاح 🟢');
+  renderTables();
+}
+
+function loadWaitersDropdown(selectId, selectedVal) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+  const defaultWaiters = ["وليد صبحي صالة", "أشرف ناصر ويتر", "حسن مرعي ويتر"];
+  let waiters = JSON.parse(localStorage.getItem('cs_waiters'));
+  if (!waiters) {
+    waiters = defaultWaiters;
+    localStorage.setItem('cs_waiters', JSON.stringify(waiters));
+  }
+  select.innerHTML = waiters.map(w => `<option value="${w}" ${w === selectedVal ? 'selected' : ''}>ويتر: ${w}</option>`).join('');
+}
+
+function openAddWaiterPrompt() {
+  const name = prompt("🏷️ اكتب اسم كابتن الصالة (الويتر) الجديد لإضافته للقائمة:");
+  if (name && name.trim()) {
+    const defaultWaiters = ["وليد صبحي صالة", "أشرف ناصر ويتر", "حسن مرعي ويتر"];
+    let waiters = JSON.parse(localStorage.getItem('cs_waiters')) || defaultWaiters;
+    const cleanName = name.trim();
+    if (!waiters.includes(cleanName)) {
+      waiters.push(cleanName);
+      localStorage.setItem('cs_waiters', JSON.stringify(waiters));
+      showToast(`تمت إضافة الويتر ${cleanName} بنجاح! 👤`);
+      const currentSelected = document.getElementById('actTableWaiter').value;
+      loadWaitersDropdown('actTableWaiter', currentSelected);
+    } else {
+      showToast('هذا الاسم مضاف بالفعل!', 'error');
+    }
+  }
+}
+
+// Interaction click on Table card handler
+function manageTableActions(id) {
+  const t = DB.getTables().find(item => item.id == id);
+  if (!t) return;
+
+  document.getElementById('actTableId').value = t.id;
+  document.getElementById('tableActionTitle').textContent = `التحكم والعمل على — ${t.number}`;
+  document.getElementById('actTableTotal').innerHTML = `${t.total} ج`;
+  document.getElementById('actTableState').value = t.status;
+  
+  // Dynamic waiters loading
+  loadWaitersDropdown('actTableWaiter', t.waiter === '—' ? 'وليد صبحي صالة' : t.waiter);
+
+  document.getElementById('actTableOrderTotal').value = t.total;
+
+  // populate detailed items ordered if any
+  const itemsDiv = document.getElementById('actTableItemsDetail');
+  if (t.status === 'busy' && t.items && Array.isArray(t.items) && t.items.length > 0) {
+    itemsDiv.style.display = 'block';
+    itemsDiv.innerHTML = `<strong>📋 محتويات الطلب المفتوح:</strong><br>` + 
+      t.items.map(item => `• ${item.name} (${item.qty} قطعة) x ${item.price} ج`).join('<br>');
+  } else {
+    itemsDiv.style.display = 'none';
+    itemsDiv.innerHTML = '';
+  }
+
+  // populate reservation details
+  document.getElementById('reserveCustomerName').value = t.reserveCust || '';
+  document.getElementById('reserveTime').value = t.reserveTime || '';
+  document.getElementById('reserveCustomerPhone').value = t.reservePhone || '';
+  document.getElementById('reserveNotes').value = t.reserveNotes || '';
+
+  toggleStateInputs();
+  openModal('tableActionsModal');
+}
+
+function toggleStateInputs() {
+  const state = document.getElementById('actTableState').value;
+  document.getElementById('busyInputs').style.display = (state === 'busy') ? 'block' : 'none';
+  document.getElementById('reservedInputs').style.display = (state === 'reserved') ? 'block' : 'none';
+}
+
+function applyTableAction() {
+  const id = document.getElementById('actTableId').value;
+  const status = document.getElementById('actTableState').value;
+  const waiter = document.getElementById('actTableWaiter').value;
+  const orderTotal = parseFloat(document.getElementById('actTableOrderTotal').value) || 0;
+
+  const list = DB.getTables();
+  const idx = list.findIndex(t => t.id == id);
+
+  if (idx >= 0) {
+    list[idx].status = status;
+    if (status === 'busy') {
+      list[idx].waiter = waiter;
+      list[idx].total = orderTotal;
+      if (orderTotal === 0) {
+        delete list[idx].items;
+      }
+      // Clear reservation data if converted to busy
+      delete list[idx].reserveCust;
+      delete list[idx].reserveTime;
+      delete list[idx].reservePhone;
+      delete list[idx].reserveNotes;
+    } else if (status === 'reserved') {
+      list[idx].waiter = '—';
+      list[idx].total = 0;
+      delete list[idx].items;
+      list[idx].reserveCust = document.getElementById('reserveCustomerName').value.trim() || 'عميل مجهول';
+      list[idx].reserveTime = document.getElementById('reserveTime').value;
+      list[idx].reservePhone = document.getElementById('reserveCustomerPhone').value.trim();
+      list[idx].reserveNotes = document.getElementById('reserveNotes').value.trim();
+    } else {
+      list[idx].waiter = '—';
+      list[idx].total = 0;
+      delete list[idx].items;
+      delete list[idx].reserveCust;
+      delete list[idx].reserveTime;
+      delete list[idx].reservePhone;
+      delete list[idx].reserveNotes;
+    }
+    DB.saveTables(list);
+    showToast('تم تحديث حالة صالة الطاولة بالتفصيل 🟢');
+    closeModal('tableActionsModal');
+    renderTables();
+  }
+}
+
+function quickPOSOnTable() {
+  // Transfer to POS module directly
+  navigate('pos.html');
+}
+
+function deleteTableFromHall() {
+  const id = document.getElementById('actTableId').value;
+  if (confirm('هل ترغب حقاً في إزالة وحذف هذه الطاولة من الصالة وإعداداتها؟')) {
+    const list = DB.getTables().filter(t => t.id != id);
+    DB.saveTables(list);
+    showToast('تم مسح وإلغاء الطاولة');
+    closeModal('tableActionsModal');
+    renderTables();
+  }
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  if (type === 'error') t.style.borderColor = 'var(--red)';
+  else t.style.borderColor = 'var(--green)';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2500);
+}
+
+function navigate(page) {
+  sessionStorage.setItem('intentional_nav', '1');
+  window.location.href = page;
+}
+
+function doLogout() {
+  if (confirm('هتسجل الخروج؟')) {
+    DB.clearSession();
+    window.location.href = 'index.html';
+  }
+}
+
+// Initial Grid render
+renderTables();
+</script>
+</body>
+</html>

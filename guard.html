@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — الأمان ونظام الرقابة الإلكترونية</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg:        #09090b;
+  --surface:   #121214;
+  --surface2:  #18181b;
+  --border:    #222225;
+  --gold:      #ecd599;
+  --gold-dim:  #cca864;
+  --green:     #34d399;
+  --red:       #f87171;
+  --blue:      #a5f3fc;
+  --purple:    #e9d5ff;
+  --text:      #f4f4f5;
+  --muted:     #71717a;
+  --radius:    12px;
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  z-index: 50;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sidebar-logo .icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(245,158,11,.25);
+}
+.sidebar-logo .name { font-size: 15px; font-weight: 900; line-height: 1.2; }
+.sidebar-logo .name span { color: var(--gold); }
+.sidebar-logo .ver { font-size: 10px; color: var(--muted); }
+
+.sidebar-user {
+  padding: 14px 16px; margin: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--purple), #6d28d9);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.user-info .uname { font-size: 13px; font-weight: 700; }
+.user-info .urole {
+  font-size: 11px; color: var(--gold); background: rgba(245,158,11,.1);
+  padding: 1px 8px; border-radius: 20px; display: inline-block; margin-top: 2px;
+}
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-section-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  cursor: pointer; transition: background .15s, color .15s;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  position: relative; text-decoration: none; border: none; background: none;
+  width: 100%; text-align: right; font-family: 'Inter', 'Cairo', sans-serif;
+}
+.nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active {
+  background: rgba(236, 213, 153, 0.04) !important; color: var(--gold) !important;
+  border-right: 3px solid var(--gold) !important;
+  border-radius: 6px;
+}
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.btn-logout {
+  width: 100%; padding: 10px; background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2); border-radius: var(--radius);
+  color: var(--red); cursor: pointer; display: flex; align-items: center;
+  justify-content: center; gap: 8px; font-family: inherit; font-size: 13px;
+  font-weight: 600; transition: background .2s, border-color .2s;
+}
+.btn-logout:hover { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); }
+
+/* ============================================================
+   MAIN PANEL
+============================================================ */
+.main {
+  margin-right: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  height: 70px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+
+.content {
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ============================================================
+   CARDS & GRID
+============================================================ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stat-card-title { font-size: 12px; font-weight: 700; color: var(--muted); }
+.stat-card-value { font-size: 24px; font-weight: 900; color: var(--text); }
+.stat-card-badge {
+  font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* ============================================================
+   FILTER BAR & ACTIONS
+============================================================ */
+.pane-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 16px;
+  border-radius: var(--radius);
+}
+.search-container {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+}
+.search-input-box {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 16px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  flex: 1;
+  transition: border-color .15s;
+}
+.search-input-box:focus { border-color: var(--gold); }
+.filter-dropdown {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+.btn-danger {
+  padding: 10px 16px;
+  background: rgba(248, 113, 113, 0.1);
+  border: 1.5px solid rgba(248, 113, 113, 0.2);
+  border-radius: 8px;
+  color: var(--red);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s;
+}
+.btn-danger:hover { background: rgba(248, 113, 113, 0.2); }
+
+/* ============================================================
+   TABLES
+============================================================ */
+.custom-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.custom-table th {
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.custom-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+  vertical-align: middle;
+}
+.custom-table tr:last-child td { border-bottom: none; }
+.custom-table tr:hover { background: rgba(255,255,255,0.01); }
+
+/* Badges for Guard Log Actions */
+.act-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.act-delete-order { background: rgba(248, 113, 113, 0.12); color: var(--red); }
+.act-discount { background: rgba(233, 213, 255, 0.12); color: #c084fc; }
+.act-officer { background: rgba(236, 213, 153, 0.12); color: var(--gold); }
+.act-cl { background: rgba(165, 243, 252, 0.12); color: #22d3ee; }
+.act-hospitality { background: rgba(52, 211, 153, 0.11); color: var(--green); }
+.act-stock { background: rgba(94, 234, 212, 0.12); color: #2dd4bf; }
+.act-general { background: rgba(255,255,255,0.08); color: var(--muted); }
+
+/* ============================================================
+   MODALS
+============================================================ */
+.overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 400px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+}
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-title { font-weight: 800; font-size: 15px; color: var(--gold); }
+.modal-close { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+.modal-close:hover { color: #fff; }
+.form-group {
+  padding: 15px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.form-group label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.form-group input {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.form-group input:focus { border-color: var(--gold); }
+.btn-action-modal {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+  border: none;
+  font-size: 13px;
+  font-weight: 800;
+  font-family: inherit;
+  color: #000;
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px; left: 24px;
+  background: var(--surface);
+  border: 1.5px solid var(--gold);
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  display: none;
+  z-index: 1000;
+  animation: slideIn 0.3s ease;
+}
+.toast.show { display: block; }
+@keyframes slideIn { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+@media (max-width: 900px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar" id="sidebar">
+
+  <div class="sidebar-logo">
+    <div class="icon">🏪</div>
+    <div>
+      <div class="name">Cashier<span>System</span></div>
+      <div class="ver">v1.2.0</div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <div class="uname" id="userName">—</div>
+      <div class="urole" id="userRole">—</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">الرئيسية</div>
+    <button class="nav-item" onclick="navigate('dashboard.html')">
+      <span class="nav-icon">📊</span> الداشبورد
+    </button>
+
+    <div class="nav-section-title">المبيعات</div>
+    <button class="nav-item" onclick="navigate('pos.html')">
+      <span class="nav-icon">🛒</span> الكاشير (POS)
+    </button>
+    <button class="nav-item" onclick="navigate('orders.html')">
+      <span class="nav-icon">📝</span> سجل الفواتير
+    </button>
+    <button class="nav-item" onclick="navigate('tables.html')">
+      <span class="nav-icon">🪑</span> الطاولات
+    </button>
+    <button class="nav-item" onclick="navigate('delivery.html')">
+      <span class="nav-icon">🛵</span> الديليفري
+    </button>
+
+    <div class="nav-section-title">المخزون</div>
+    <button class="nav-item" onclick="navigate('inventory.html')">
+      <span class="nav-icon">📦</span> المخزن والمشتريات
+    </button>
+
+    <div class="nav-section-title">الحسابات</div>
+    <button class="nav-item" onclick="navigate('accounts.html')">
+      <span class="nav-icon">💰</span> الحسابات اليومية
+    </button>
+    <button class="nav-item" onclick="navigate('expenses.html')">
+      <span class="nav-icon">💸</span> المصروفات
+    </button>
+
+    <div class="nav-section-title">الأشخاص</div>
+    <button class="nav-item" onclick="navigate('crm.html')">
+      <span class="nav-icon">👥</span> العملاء والموردين
+    </button>
+
+    <div class="nav-section-title">الإعدادات والأمان</div>
+    <button class="nav-item" onclick="navigate('settings.html')">
+      <span class="nav-icon">⚙️</span> الإعدادات والربط
+    </button>
+    <button class="nav-item active" onclick="navigate('guard.html')">
+      <span class="nav-icon">🛡️</span> الرقابة والجارد
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="doLogout()">
+      🚪 تسجيل الخروج
+    </button>
+  </div>
+
+</aside>
+
+<!-- ============================================================
+     MAIN PANEL
+============================================================ -->
+<div class="main">
+  <div class="header">
+    <div class="header-title">🛡️ الرقابة والأمان والجارد (أرشيف تعقب السيستم)</div>
+    <div style="font-size:12px;color:var(--muted);" id="liveClock"></div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-card-title">إجمالي الحركات المرصودة</span>
+        <span class="stat-card-value" id="statLogsCount">0</span>
+        <span class="stat-card-badge" style="background:rgba(236,213,153,.1); color:var(--gold);">🛡️ رصد أوتوماتيكي للسيستم</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card-title">قيمة الفواتير المحذوفة (خطر الفاقد)</span>
+        <span class="stat-card-value" id="statDeletedValue" style="color:var(--red);">0 ج</span>
+        <span class="stat-card-badge" style="background:rgba(248,113,113,.12); color:var(--red);">🗑️ ملغاة بواسطة الإدارة</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card-title">مجموع الخصومات الممنوحة</span>
+        <span class="stat-card-value" id="statDiscountsValue" style="color:#c084fc;">0 ج</span>
+        <span class="stat-card-badge" style="background:rgba(192,132,252,.1); color:#c084fc;">📉 خصم صالة/تيك اواي</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card-title">مسحوبات الأوفيسير والموظفين والضيافة</span>
+        <span class="stat-card-value" id="statSpecialValue" style="color:var(--green);">0 ج</span>
+        <span class="stat-card-badge" style="background:rgba(52,211,153,.1); color:var(--green);">👔 دفع خاص غير نقدي</span>
+      </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="pane-action-bar">
+      <div class="search-container">
+        <input type="text" class="search-input-box" id="searchLog" placeholder="بحث مخصص في سجل الحركات والأمان..." oninput="filterLogs()">
+        <select class="filter-dropdown" id="filterType" onchange="filterLogs()">
+          <option value="all">كل العمليات المرصودة</option>
+          <option value="delete">🗑️ حذف وإلغاء الفواتير</option>
+          <option value="discount">📉 تطبيق خصومات الكاشير</option>
+          <option value="officer">👔 عمليات الأوفيسير</option>
+          <option value="cl">👥 مسحوبات موظفين CL</option>
+          <option value="hospitality">🪷 فواتير الضيافة (Free)</option>
+          <option value="stock">📦 تعديلات المخزن</option>
+        </select>
+      </div>
+      <button class="btn-danger" onclick="openResetModal()">🧹 مسح وتصفير السجل للوردية المقبلة</button>
+    </div>
+
+    <!-- MAIN LOGS LIST TABLE -->
+    <div style="overflow-x:auto;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th style="width:160px;">التاريخ والوقت</th>
+            <th style="width:120px;">المستخدم / الصلاحية</th>
+            <th style="width:140px;">نوع الحركة</th>
+            <th>تفاصيل العملية والفاعل</th>
+            <th style="width:120px;">القيمة المالية</th>
+          </tr>
+        </thead>
+        <tbody id="logsTableBody">
+          <!-- Dynamic -->
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- Password Modal to Clear Logs -->
+<div class="overlay" id="clearLogsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🔐 يتطلب تصريح صاحب منشأة لتصفير السجل</span>
+      <button class="modal-close" onclick="closeModal('clearLogsModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>أدخل الباسوورد الرئيسي للإدارة (الباسوورد الإداري)</label>
+      <input type="password" id="adminPassword" placeholder="أدخل الرقم السري">
+    </div>
+    <div style="padding:0 20px 20px; display:grid; grid-template-columns:1fr; gap:10px;">
+      <button class="btn-action-modal" onclick="confirmClearLogs()">تأكيد مسح وتصفير سجلات الرقابة 🗑️</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================
+     SCRIPTS
+============================================================ -->
+<script>
+// DB helpers
+const DB = {
+  getUsers:   () => JSON.parse(localStorage.getItem('cs_users')   || '[]'),
+  getSession: () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession: () => localStorage.removeItem('cs_session'),
+  getGuardLogs: () => JSON.parse(localStorage.getItem('cs_guard_logs') || '[]'),
+  saveGuardLogs: (d) => localStorage.setItem('cs_guard_logs', JSON.stringify(d)),
+};
+
+const session = DB.getSession();
+if (!session) { 
+  window.location.href = 'index.html'; 
+}
+
+function enforcePermissions() {
+  if (!session) return;
+  const role = session.role;
+  if (role !== 'admin' && role !== 'manager') {
+    alert('🚫 غير مسموح بمشاهدة سجلات الرقابة الأمنية لغير المشرفين والمالك!');
+    window.location.href = 'dashboard.html';
+  }
+}
+
+// User details display
+if (session) {
+  document.getElementById('userName').textContent = session.name || session.username;
+  const roleLabels = { admin: 'المالك 👑', manager: 'المدير العام 💼', accountant: 'المحاسب 🧾', cashier: 'الكاشير 🛒' };
+  document.getElementById('userRole').textContent = roleLabels[session.role] || session.role;
+}
+
+// Live Clock
+setInterval(() => {
+  const now = new Date();
+  document.getElementById('liveClock').textContent = '🕒 ' + now.toLocaleString('ar-EG');
+}, 1000);
+
+// Initialize Guard Page Data
+function init() {
+  renderLogs();
+}
+
+function renderLogs() {
+  const logs = DB.getGuardLogs();
+  
+  // Sort logs by newest first
+  logs.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+  const filter = document.getElementById('filterType').value;
+  const search = document.getElementById('searchLog').value.trim().toLowerCase();
+
+  const filtered = logs.filter(l => {
+    // Type Filter
+    let matchType = true;
+    if (filter === 'delete') matchType = l.action.includes('إلغاء') || l.action.includes('حذف');
+    else if (filter === 'discount') matchType = l.action.includes('خصم');
+    else if (filter === 'officer') matchType = l.action.includes('أوفيسير');
+    else if (filter === 'cl') matchType = l.action.includes('موظف');
+    else if (filter === 'hospitality') matchType = l.action.includes('ضيافة');
+    else if (filter === 'stock') matchType = l.action.includes('مخزن') || l.action.includes('مخزون');
+
+    // Search query
+    const queryStr = `${l.action} ${l.details} ${l.user} ${l.role}`.toLowerCase();
+    const matchSearch = !search || queryStr.includes(search);
+
+    return matchType && matchSearch;
+  });
+
+  // Calculate Guard KPI figures
+  const totalLogs = logs.length;
+  const deletedValue = logs.filter(l => l.action.includes('حذف') || l.action.includes('إلغاء')).reduce((sum, l) => sum + l.value, 0);
+  const discountsValue = logs.filter(l => l.action.includes('خصم') && !l.action.includes('أوفيسير')).reduce((sum, l) => sum + l.value, 0);
+  const specialValue = logs.filter(l => l.action.includes('أوفيسير') || l.action.includes('موظف') || l.action.includes('ضيافة')).reduce((sum, l) => sum + l.value, 0);
+
+  document.getElementById('statLogsCount').textContent = totalLogs;
+  document.getElementById('statDeletedValue').textContent = deletedValue.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('statDiscountsValue').textContent = discountsValue.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('statSpecialValue').textContent = specialValue.toLocaleString('ar-EG') + ' ج';
+
+  const body = document.getElementById('logsTableBody');
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:40px; color:var(--muted);">لا توجد حركات تسجل الرقابة متطابقة للفلتر والمعايير المحددة.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map(l => {
+    let badgeClass = 'act-general';
+    if (l.action.includes('حذف') || l.action.includes('إلغاء')) badgeClass = 'act-delete-order';
+    else if (l.action.includes('خصم')) badgeClass = 'act-discount';
+    else if (l.action.includes('أوفيسير')) badgeClass = 'act-officer';
+    else if (l.action.includes('موظف')) badgeClass = 'act-cl';
+    else if (l.action.includes('ضيافة')) badgeClass = 'act-hospitality';
+    else if (l.action.includes('مخزن') || l.action.includes('مخزون')) badgeClass = 'act-stock';
+
+    const localTime = new Date(l.timestamp).toLocaleString('ar-EG', {
+      month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+
+    return `
+      <tr>
+        <td style="font-family:monospace; font-size:12px; color:var(--muted);">${localTime}</td>
+        <td>
+          <div style="font-weight:700;">👤 ${l.user}</div>
+          <div style="font-size:10px; color:var(--gold);">${l.role === 'admin' ? 'المالك' : l.role === 'manager' ? 'المدير' : l.role === 'cashier' ? 'الكاشير' : 'المحاسب'}</div>
+        </td>
+        <td><span class="act-badge ${badgeClass}">${l.action}</span></td>
+        <td style="font-size:13px; line-height:1.4;">${l.details}</td>
+        <td style="font-family:monospace; font-weight:700; color:${l.value > 0 ? (l.action.includes('حذف') ? 'var(--red)' : 'var(--green)') : 'var(--muted)'};">
+          ${l.value > 0 ? l.value.toLocaleString('ar-EG') + ' ج' : '—'}
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterLogs() {
+  renderLogs();
+}
+
+function openResetModal() {
+  document.getElementById('adminPassword').value = '';
+  document.getElementById('clearLogsModal').classList.add('open');
+}
+
+function confirmClearLogs() {
+  const pass = document.getElementById('adminPassword').value;
+  if (pass === 'admin' || pass === '1234') { // Admin password authorized
+    localStorage.setItem('cs_guard_logs', '[]');
+    closeModal('clearLogsModal');
+    showToast('🧹 تم تصفير سجل الرقابة والجارد للجلسة القادمة بنجاح!');
+    
+    // Log the reset event as the first item
+    const logs = [];
+    logs.push({
+      id: Date.now() + 'reset',
+      timestamp: new Date().toISOString(),
+      user: session.username,
+      role: session.role,
+      action: 'تصفير السجل',
+      details: 'قام المالك أو المسؤول المعتمد بمسح وتصفير كافة سجلات الرقابة والجارد.',
+      value: 0
+    });
+    localStorage.setItem('cs_guard_logs', JSON.stringify(logs));
+    renderLogs();
+  } else {
+    showToast('❌ الرقم السري خاطئ! عملية مرفوضة.', 'error');
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.style.borderColor = type === 'error' ? 'var(--red)' : 'var(--gold)';
+  toast.className = 'toast show';
+  setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
+
+function navigate(page) {
+  window.location.href = page;
+}
+
+function doLogout() {
+  if (confirm('هل ترغب حقاً في تسجيل الخروج؟')) {
+    DB.clearSession();
+    window.location.href = 'index.html';
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  enforcePermissions();
+  init();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — إعدادات النظام وتصفير البيانات</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg:        #09090b;
+  --surface:   #121214;
+  --surface2:  #18181b;
+  --border:    #222225;
+  --gold:      #ecd599;
+  --gold-dim:  #cca864;
+  --green:     #34d399;
+  --red:       #f87171;
+  --blue:      #a5f3fc;
+  --purple:    #e9d5ff;
+  --text:      #f4f4f5;
+  --muted:     #71717a;
+  --radius:    12px;
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  z-index: 50;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sidebar-logo .icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(245,158,11,.25);
+}
+.sidebar-logo .name { font-size: 15px; font-weight: 900; line-height: 1.2; }
+.sidebar-logo .name span { color: var(--gold); }
+.sidebar-logo .ver { font-size: 10px; color: var(--muted); }
+
+.sidebar-user {
+  padding: 14px 16px; margin: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--purple), #6d28d9);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.user-info .uname { font-size: 13px; font-weight: 700; }
+.user-info .urole {
+  font-size: 11px; color: var(--gold); background: rgba(245,158,11,.1);
+  padding: 1px 8px; border-radius: 20px; display: inline-block; margin-top: 2px;
+}
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-section-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  cursor: pointer; transition: background .15s, color .15s;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  position: relative; text-decoration: none; border: none; background: none;
+  width: 100%; text-align: right; font-family: 'Inter', 'Cairo', sans-serif;
+}
+.nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active {
+  background: rgba(236, 213, 153, 0.04) !important; color: var(--gold) !important;
+  border-right: 3px solid var(--gold) !important;
+  border-radius: 6px;
+}
+.nav-item.active::before {
+  display: none !important;
+}
+
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.btn-logout {
+  width: 100%; padding: 10px; background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.2); border-radius: 10px;
+  color: #fca5a5; font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-logout:hover { background: rgba(239,68,68,.2); }
+
+/* ============================================================
+   MAIN
+============================================================ */
+.main {
+  flex: 1;
+  margin-right: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* topbar */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 28px; height: 64px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 40;
+}
+.topbar-title { font-size: 18px; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+
+.topbar-date {
+  font-size: 13px; color: var(--muted); background: var(--surface2);
+  padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border);
+}
+
+/* ============================================================
+   CONTENT
+============================================================ */
+.content { padding: 28px; flex: 1; display: grid; grid-template-columns: 2fr 1.2fr; gap: 24px; }
+
+.card-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+}
+.card-panel-h {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
+}
+.card-panel-title { font-size: 16px; font-weight: 950; }
+
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.form-group input, .form-group select {
+  width: 100%; background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-family: 'Cairo', sans-serif;
+  color: var(--text); outline: none; transition: border-color .15s;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+
+.btn-primary {
+  width: 100%; padding: 12px; background: linear-gradient(135deg, var(--gold), #d97706);
+  border: none; border-radius: 10px; font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700;
+  color: #000; cursor: pointer; transition: opacity .2s; outline: none; margin-top: 12px;
+}
+.btn-primary:hover { opacity: 0.95; }
+
+/* reset panel */
+.reset-box {
+  border: 1px solid rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.04);
+  padding: 20px; border-radius: 12px; margin-top: 10px;
+}
+.reset-btn {
+  width: 100%; padding: 12px; background: linear-gradient(135deg, var(--red), #dc2626);
+  border: none; border-radius: 8px; color: #fff; font-family: 'Cairo', sans-serif;
+  font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 14px;
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 24px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 999; transition: transform .3s;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏪</div>
+    <div>
+      <div class="name">Cashier<span>System</span></div>
+      <div class="ver">v1.0.0</div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <div class="uname" id="userName">—</div>
+      <div class="urole" id="userRole">—</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">الرئيسية</div>
+    <button class="nav-item" onclick="navigate('dashboard.html')">
+      <span class="nav-icon">📊</span> الداشبورد
+    </button>
+
+    <div class="nav-section-title">المبيعات</div>
+    <button class="nav-item" onclick="navigate('pos.html')">
+      <span class="nav-icon">🛒</span> الكاشير (POS)
+    </button>
+    <button class="nav-item" onclick="navigate('orders.html')">
+      <span class="nav-icon">📝</span> سجل الفواتير
+    </button>
+    <button class="nav-item" onclick="navigate('tables.html')">
+      <span class="nav-icon">🪑</span> الطاولات
+    </button>
+    <button class="nav-item" onclick="navigate('delivery.html')">
+      <span class="nav-icon">🛵</span> الديليفري
+    </button>
+
+    <div class="nav-section-title">المخزون</div>
+    <button class="nav-item" onclick="navigate('inventory.html')">
+      <span class="nav-icon">📦</span> المخزن والمشتريات
+    </button>
+
+    <div class="nav-section-title">الحسابات</div>
+    <button class="nav-item" onclick="navigate('accounts.html')">
+      <span class="nav-icon">💰</span> الحسابات اليومية
+    </button>
+    <button class="nav-item" onclick="navigate('expenses.html')">
+      <span class="nav-icon">💸</span> المصروفات
+    </button>
+
+    <div class="nav-section-title">الأشخاص</div>
+    <button class="nav-item" onclick="navigate('crm.html')">
+      <span class="nav-icon">👥</span> العملاء والموردين
+    </button>
+
+    <div class="nav-section-title">الإعدادات والأمان</div>
+    <button class="nav-item active" onclick="navigate('settings.html')">
+      <span class="nav-icon">⚙️</span> الإعدادات والربط
+    </button>
+    <button class="nav-item" onclick="navigate('guard.html')">
+      <span class="nav-icon">🛡️</span> الرقابة والجارد
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="doLogout()">
+      🚪 تسجيل الخروج
+    </button>
+  </div>
+</aside>
+
+<!-- ============================================================
+     MAIN
+============================================================ -->
+<div class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <span class="topbar-title">⚙️ الإعدادات العامة للشركة ومحيط الربط</span>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topbarDate">—</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    
+    <!-- Left panel: General configurations -->
+    <div class="card-panel">
+      <div class="card-panel-h">
+        <span class="card-panel-title">🏪 بيانات المؤسسة والتحكم المالي</span>
+      </div>
+
+      <div class="form-group">
+        <label>أسم المطعم / الكافيه بالترويسة والريسايت *</label>
+        <input type="text" id="cfgStoreName" value="برجر جوينات ميكر">
+      </div>
+
+      <div class="form-group">
+        <label>رقم هاتف الاتصال الموحد بالفواتير *</label>
+        <input type="text" id="cfgStorePhone" value="19555">
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label>نسبة الضريبة المسحوبة (%) *</label>
+          <input type="number" id="cfgTaxVal" value="14" min="0" max="100">
+        </div>
+        <div class="form-group">
+          <label>خدمة التوصيل ديليفري الافتراضية (ج) *</label>
+          <input type="number" id="cfgDeliveryVal" value="25" min="0">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>طراز طابعة الفواتير (طابعة الكاشير والمطبخ)</label>
+        <select id="cfgPrinterModel">
+          <option value="XP-80">XP-80 Thermal Printer (80mm)</option>
+          <option value="Epson-T20">Epson TM-T20 Premium</option>
+          <option value="Generic-58">Generic Receipt Mini (58mm)</option>
+        </select>
+      </div>
+
+      <button class="btn-primary" onclick="saveGeneralConfigs()">💾 حفظ التغييرات والسياسة العامة</button>
+    </div>
+
+    <!-- Right panel: System maintenance & Wipe out -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="card-panel">
+        <span class="card-panel-title">🧼 تصفير مخرجات النظام المالي</span>
+        
+        <div class="reset-box">
+          <p style="font-size:12px; color:var(--muted); line-height:1.6; margin-bottom:12px;">
+            تصفير المبيعات يحذف كافة الفواتير المخزنة، تاريخ الورديات، والعهدة ليعود نظام البيع كأنه جديد كلياً وجاهز للتجربة النظيفة. يتطلب إدخال كلمة مرور حسابك للتحذير والحماية المباشرة.
+          </p>
+          <button class="reset-btn" onclick="wipeLocalSalesDB()">🧹 تصفير كافة المبيعات والورديات (محمى بكلمة المرور)</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// DB helpers
+const DB = {
+  getUsers:   () => JSON.parse(localStorage.getItem('cs_users')   || '[]'),
+  getSession: () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession: () => localStorage.removeItem('cs_session'),
+  getConfigs: () => JSON.parse(localStorage.getItem('cs_configs') || 'null'),
+  saveConfigs:(d) => localStorage.setItem('cs_configs', JSON.stringify(d)),
+};
+
+const session = DB.getSession();
+if (!session) { 
+  window.location.href = 'index.html'; 
+}
+
+function enforcePermissions() {
+  if (!session) return;
+  const role = session.role;
+  const page = window.location.pathname.split('/').pop() || 'settings.html';
+
+  const FORBIDDEN_PAGES = {
+    cashier: ['inventory.html', 'expenses.html', 'crm.html', 'settings.html'],
+    manager: ['inventory.html', 'settings.html', 'hr.html', 'pos.html'],
+    accountant: ['pos.html', 'orders.html', 'tables.html', 'delivery.html', 'settings.html']
+  };
+
+  const SAFE_PAGES = {
+    cashier: 'pos.html',
+    manager: 'dashboard.html',
+    accountant: 'dashboard.html',
+    admin: 'dashboard.html'
+  };
+
+  if (FORBIDDEN_PAGES[role] && FORBIDDEN_PAGES[role].includes(page)) {
+    window.location.href = SAFE_PAGES[role] || 'index.html';
+    return;
+  }
+
+  const navItems = document.querySelectorAll('.sidebar-nav .nav-item, .sidebar-nav button.nav-item');
+  navItems.forEach(item => {
+    const clickAttr = item.getAttribute('onclick') || '';
+    if (FORBIDDEN_PAGES[role]) {
+      const isForbidden = FORBIDDEN_PAGES[role].some(p => clickAttr.includes(p));
+      if (isForbidden) {
+        item.style.display = 'none';
+      }
+    }
+  });
+
+  // Hide empty section titles
+  const sections = document.querySelectorAll('.sidebar-nav .nav-section-title');
+  sections.forEach(sec => {
+    let next = sec.nextElementSibling;
+    let hasVisibleItem = false;
+    while (next && !next.classList.contains('nav-section-title')) {
+      if (next.classList.contains('nav-item') && next.style.display !== 'none') {
+        hasVisibleItem = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    if (!hasVisibleItem) {
+      sec.style.display = 'none';
+    }
+  });
+}
+window.addEventListener('DOMContentLoaded', enforcePermissions);
+
+const ROLES = { admin: 'أدمن', cashier: 'كاشير', manager: 'مدير' };
+const ROLE_ICONS = { admin:'👑', cashier:'💰', manager:'📊' };
+
+if (session) {
+  document.getElementById('userName').textContent  = session.fullName || session.username;
+  document.getElementById('userRole').textContent  = ROLES[session.role] || session.role;
+  document.getElementById('userAvatar').textContent = ROLE_ICONS[session.role] || '👤';
+}
+
+function updateDate() {
+  const now = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('topbarDate').textContent = now.toLocaleDateString('ar-EG', opts);
+}
+updateDate();
+
+// Load General configs from memory
+function loadConfigs() {
+  const cfg = DB.getConfigs();
+  if (cfg) {
+    document.getElementById('cfgStoreName').value = cfg.storeName;
+    document.getElementById('cfgStorePhone').value = cfg.phone;
+    document.getElementById('cfgTaxVal').value = cfg.tax;
+    document.getElementById('cfgDeliveryVal').value = cfg.deliveryFee;
+    document.getElementById('cfgPrinterModel').value = cfg.printer;
+  }
+}
+
+function saveGeneralConfigs() {
+  const storeName   = document.getElementById('cfgStoreName').value.trim();
+  const phone       = document.getElementById('cfgStorePhone').value.trim();
+  const tax         = parseFloat(document.getElementById('cfgTaxVal').value) || 0;
+  const deliveryFee = parseFloat(document.getElementById('cfgDeliveryVal').value) || 0;
+  const printer     = document.getElementById('cfgPrinterModel').value;
+
+  if (!storeName || !phone) return showToast('يرجى ملأ اسم المطعم وهاتف الاتصال', 'error');
+
+  const payload = { storeName, phone, tax, deliveryFee, printer };
+  DB.saveConfigs(payload);
+  showToast('تمت حفظ الإعدادات وسياسات الضرائب والتوصيل بالريسبت بنجاح! 💾');
+}
+
+function wipeLocalSalesDB() {
+  const currentSession = DB.getSession();
+  if (!currentSession) {
+    return showToast('❌ المستخدم غير مسجل دخول', 'error');
+  }
+
+  const password = prompt('🔒 يرجى إدخال كلمة مرور حسابك لتأكيد عملية الحذف والتصفير الكامل للبيانات المالية:');
+  if (!password) {
+    return showToast('❌ تم إلغاء العملية، كلمة المرور مطلوبة لمتابعة التصفير.', 'error');
+  }
+
+  // Find user in cs_users to authenticate password
+  const users = JSON.parse(localStorage.getItem('cs_users') || '[]');
+  const currentUser = users.find(u => u.username === currentSession.username);
+  if (!currentUser || currentUser.password !== btoa(password)) {
+    return showToast('❌ كلمة المرور غير صحيحة! لا تمتلك صلاحية تصفير السجلات.', 'error');
+  }
+
+  if (confirm('🔒 هل ترغب حقاً في تدمير وتصفير كافة المبيعات وسجل الورديات والنفقات والعهدة لجميع الفترات؟ لا يمكن التراجع عن هذه الخطوة.')) {
+    localStorage.removeItem('cs_orders');
+    localStorage.removeItem('cs_active_shift');
+    localStorage.removeItem('cs_shifts_log');
+    localStorage.removeItem('cs_expenses');
+    localStorage.removeItem('cs_attendance');
+    localStorage.removeItem('cs_advances');
+    
+    showToast('تم كنس وتطهير كشوفات المبيعات بالكامل بنجاح 🧼');
+    setTimeout(() => {
+      window.location.reload();
+    }, 1500);
+  }
+}
+
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  if (type === 'error') t.style.borderColor = 'var(--red)';
+  else t.style.borderColor = 'var(--green)';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2500);
+}
+
+function navigate(page) {
+  sessionStorage.setItem('intentional_nav', '1');
+  window.location.href = page;
+}
+
+function doLogout() {
+  if (confirm('هتسجل الخروج؟')) {
+    DB.clearSession();
+    window.location.href = 'index.html';
+  }
+}
+
+// Initial configs load
+loadConfigs();
+</script>
+</body>
+</html>

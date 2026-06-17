@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — الكاشير</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg:        #09090b;
+  --surface:   #121214;
+  --surface2:  #18181b;
+  --border:    #222225;
+  --gold:      #ecd599;
+  --gold-dim:  #cca864;
+  --green:     #34d399;
+  --red:       #f87171;
+  --blue:      #a5f3fc;
+  --purple:    #e9d5ff;
+  --text:      #f4f4f5;
+  --muted:     #71717a;
+  --radius:    12px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 18px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 50;
+}
+.topbar-logo {
+  font-size: 14px; font-weight: 900;
+  color: var(--gold); white-space: nowrap;
+}
+.topbar-sep { width: 1px; height: 28px; background: var(--border); }
+.topbar-type-btns { display: flex; gap: 6px; }
+.type-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer;
+  transition: all .2s;
+}
+.type-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245,158,11,.1); }
+.type-btn:hover:not(.active) { border-color: var(--border); color: var(--text); }
+
+.topbar-right { margin-right: auto; display: flex; align-items: center; gap: 10px; }
+.tbl-selector {
+  padding: 6px 12px;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  display: none;
+}
+.tbl-selector.show { display: block; }
+.btn-top {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn-top:hover { border-color: var(--gold); color: var(--gold); }
+.btn-top.danger:hover { border-color: var(--red); color: var(--red); }
+.btn-back {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer;
+  transition: all .15s;
+}
+.btn-back:hover { color: var(--text); border-color: var(--text); }
+
+/* ── LAYOUT ── */
+.pos-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── LEFT: MENU ── */
+.menu-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--border);
+}
+
+/* search + cats */
+.menu-controls {
+  padding: 12px 16px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.search-wrap { position: relative; margin-bottom: 12px; }
+.search-wrap input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 38px 9px 14px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px; color: var(--text);
+  outline: none;
+  transition: border-color .2s;
+}
+.search-wrap input:focus { border-color: var(--gold); }
+.search-wrap .s-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+
+.cats {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scrollbar-width: none;
+}
+.cats::-webkit-scrollbar { display: none; }
+.cat-btn {
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: 'Cairo', sans-serif;
+  font-size: 12px; font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.cat-btn.active { background: var(--gold); border-color: var(--gold); color: #000; }
+.cat-btn:hover:not(.active) { border-color: var(--gold-dim); color: var(--text); }
+
+/* items grid */
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+.item-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: all .2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  position: relative;
+}
+.item-card:hover { border-color: var(--gold); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.item-card:active { transform: scale(.97); }
+.item-emoji { font-size: 32px; line-height: 1; }
+.item-name { font-size: 13px; font-weight: 700; line-height: 1.3; }
+.item-price { font-size: 14px; font-weight: 900; color: var(--gold); }
+.item-cat-badge {
+  position: absolute;
+  top: 8px; left: 8px;
+  font-size: 9px; font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 20px;
+  background: var(--surface2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.item-card.out-of-stock { opacity: .4; pointer-events: none; }
+
+.empty-state {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+.empty-state .e-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state .e-text { font-size: 14px; }
+
+/* ── RIGHT: ORDER ── */
+.order-panel {
+  width: 340px;
+  flex-shrink: 0;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.order-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.order-title {
+  font-size: 15px; font-weight: 900;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.order-info {
+  font-size: 12px; color: var(--muted);
+  margin-top: 4px;
+  display: flex; gap: 12px;
+}
+.order-info span { display: flex; align-items: center; gap: 4px; }
+
+.order-items {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+.order-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  transition: background .15s;
+  border-bottom: 1px solid rgba(38,49,71,.4);
+}
+.order-item:last-child { border-bottom: none; }
+.order-item:hover { background: var(--surface2); }
+.oi-name { flex: 1; font-size: 13px; font-weight: 700; }
+.oi-note { font-size: 11px; color: var(--muted); }
+.qty-ctrl {
+  display: flex; align-items: center; gap: 6px;
+}
+.qty-btn {
+  width: 26px; height: 26px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.qty-btn:hover { border-color: var(--gold); color: var(--gold); }
+.qty-btn.minus:hover { border-color: var(--red); color: var(--red); }
+.qty-num { font-size: 14px; font-weight: 900; min-width: 20px; text-align: center; }
+.oi-price { font-size: 13px; font-weight: 700; color: var(--gold); min-width: 56px; text-align: left; }
+.oi-del {
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 14px; padding: 0;
+  transition: color .15s;
+}
+.oi-del:hover { color: var(--red); }
+
+.order-empty {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: var(--muted); gap: 10px;
+}
+.order-empty .oe-icon { font-size: 40px; }
+.order-empty .oe-text { font-size: 13px; }
+
+/* ── ORDER FOOTER ── */
+.order-footer {
+  border-top: 1px solid var(--border);
+  padding: 14px 16px;
+  flex-shrink: 0;
+}
+
+/* خصم */
+.discount-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px;
+}
+.discount-row label { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.disc-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px; color: var(--text);
+  outline: none;
+  transition: border-color .2s;
+}
+.disc-input:focus { border-color: var(--gold); }
+.disc-type {
+  padding: 6px 8px;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+/* ملخص */
+.summary-row {
+  display: flex; justify-content: space-between;
+  font-size: 13px; padding: 3px 0;
+  color: var(--muted);
+}
+.summary-row.total {
+  font-size: 18px; font-weight: 900;
+  color: var(--text);
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+}
+.summary-row.total span:last-child { color: var(--gold); }
+
+/* طريقة الدفع */
+.pay-methods {
+  display: flex; gap: 6px; margin: 12px 0;
+}
+.pay-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: 'Cairo', sans-serif;
+  font-size: 12px; font-weight: 700;
+  cursor: pointer;
+  transition: all .2s;
+  text-align: center;
+}
+.pay-btn.active { border-color: var(--green); color: var(--green); background: rgba(16,185,129,.08); }
+.pay-btn:hover:not(.active) { border-color: var(--border); color: var(--text); }
+
+.btn-pay {
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(135deg, var(--green), #059669);
+  border: none; border-radius: 12px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 15px; font-weight: 700; color: #fff;
+  cursor: pointer;
+  transition: opacity .2s, transform .15s;
+  box-shadow: 0 4px 16px rgba(16,185,129,.25);
+}
+.btn-pay:hover { opacity: .92; transform: translateY(-1px); }
+.btn-pay:active { transform: scale(.98); }
+.btn-pay:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+/* ── MODALS ── */
+.overlay {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+.overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px;
+  width: 420px; max-width: 95vw;
+  max-height: 90vh; overflow-y: auto;
+  animation: mIn .2s ease;
+}
+@keyframes mIn { from{opacity:0;transform:scale(.95)} to{opacity:1;transform:none} }
+.modal-h {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.modal-h .title { font-size: 17px; font-weight: 700; color: var(--gold); }
+.m-close {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--muted); width: 32px; height: 32px;
+  border-radius: 8px; cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: color .2s;
+}
+.m-close:hover { color: var(--text); }
+
+.form-row { margin-bottom: 14px; }
+.form-row label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.form-row input, .form-row select, .form-row textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px; color: var(--text);
+  outline: none;
+  transition: border-color .2s;
+}
+.form-row input:focus, .form-row select:focus, .form-row textarea:focus { border-color: var(--gold); }
+.form-row textarea { resize: vertical; min-height: 70px; }
+
+.emoji-grid {
+  display: grid; grid-template-columns: repeat(8,1fr); gap: 6px; margin-bottom: 14px;
+}
+.emoji-opt {
+  aspect-ratio: 1; border-radius: 8px;
+  background: var(--surface2); border: 1.5px solid var(--border);
+  font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.emoji-opt:hover { border-color: var(--gold); transform: scale(1.1); }
+.emoji-opt.sel { border-color: var(--gold); background: rgba(245,158,11,.1); }
+
+.cat-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.cat-pill {
+  padding: 5px 12px; border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2); color: var(--muted);
+  font-family: 'Cairo', sans-serif; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+}
+.cat-pill.sel { border-color: var(--gold); color: var(--gold); background: rgba(245,158,11,.1); }
+
+.btn-primary {
+  width: 100%; padding: 12px;
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border: none; border-radius: 10px;
+  font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700; color: #000;
+  cursor: pointer; transition: opacity .2s;
+}
+.btn-primary:hover { opacity: .9; }
+
+/* receipt modal */
+.receipt {
+  background: #fff; color: #000;
+  border-radius: 12px; padding: 20px;
+  font-family: 'Cairo', monospace; font-size: 13px;
+  text-align: center; margin-bottom: 16px;
+  max-height: 50vh; overflow-y: auto;
+}
+.receipt hr { border: none; border-top: 1px dashed #ccc; margin: 8px 0; }
+.receipt .r-title { font-size: 18px; font-weight: 900; }
+.receipt .r-row { display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0; }
+.receipt .r-total { font-size: 16px; font-weight: 900; }
+
+/* toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 24px;
+  font-size: 14px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  z-index: 999; transition: transform .3s;
+  white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: var(--green); color: var(--green); }
+.toast.error   { border-color: var(--red);   color: var(--red);   }
+
+/* note modal */
+.note-btns { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-bottom: 12px; }
+.note-preset {
+  padding: 8px 6px; border-radius: 8px;
+  border: 1.5px solid var(--border); background: var(--surface2);
+  color: var(--muted); font-family: 'Cairo', sans-serif;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all .15s; text-align: center;
+}
+.note-preset:hover { border-color: var(--gold); color: var(--gold); }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ── TOPBAR ── -->
+<div class="topbar">
+  <button class="btn-back" onclick="navigate('dashboard.html')">← رجوع</button>
+  <div class="topbar-sep"></div>
+  <span class="topbar-logo">🛒 الكاشير</span>
+  <div class="topbar-sep"></div>
+
+  <div class="topbar-type-btns">
+    <button class="type-btn active" data-type="dine" onclick="setType('dine')">🪑 صالة</button>
+    <button class="type-btn" data-type="take" onclick="setType('take')">🥡 تيك أواي</button>
+    <button class="type-btn" data-type="delivery" onclick="setType('delivery')">🛵 ديليفري</button>
+  </div>
+
+  <div class="topbar-right">
+    <select class="tbl-selector" id="tableSelector" onchange="setTable(this.value)"></select>
+    <button class="btn-top" onclick="openAddItem()">＋ صنف جديد</button>
+    <button class="btn-top" onclick="openManageCats()">📂 الفئات</button>
+    <button class="btn-top" onclick="openCustomerDisplay()">📺 شاشة عميل</button>
+    <button class="btn-top danger" onclick="clearOrder()">🗑 مسح الأوردر</button>
+  </div>
+</div>
+
+<!-- ── POS BODY ── -->
+<div class="pos-body">
+
+  <!-- MENU PANEL -->
+  <div class="menu-panel">
+    <div class="menu-controls">
+      <div class="search-wrap">
+        <span class="s-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="ابحث عن صنف..." oninput="filterItems()" />
+      </div>
+      <div class="cats" id="catsBar"></div>
+    </div>
+    <div class="items-grid" id="itemsGrid"></div>
+  </div>
+
+  <!-- ORDER PANEL -->
+  <div class="order-panel">
+    <div class="order-header">
+      <div class="order-title">
+        <span id="orderTitle">أوردر جديد</span>
+        <span style="font-size:12px;color:var(--muted);" id="orderNum">#—</span>
+      </div>
+      <div class="order-info">
+        <span id="orderTypeLabel">🪑 صالة</span>
+        <span id="orderTableLabel"></span>
+        <span id="orderTime">🕐 —</span>
+      </div>
+    </div>
+
+    <div class="order-items" id="orderItems">
+      <div class="order-empty" id="orderEmpty">
+        <div class="oe-icon">🛒</div>
+        <div class="oe-text">اختر أصناف من القائمة</div>
+      </div>
+    </div>
+
+    <div class="order-footer">
+      <!-- خصم -->
+      <div class="discount-row">
+        <label>خصم:</label>
+        <input class="disc-input" type="number" id="discountVal" placeholder="0" min="0" oninput="calcTotals()" />
+        <select class="disc-type" id="discountType" onchange="calcTotals()">
+          <option value="flat">ج</option>
+          <option value="pct">%</option>
+        </select>
+      </div>
+
+      <!-- ملخص -->
+      <div class="summary-row"><span>المجموع</span><span id="sumSubtotal">0 ج</span></div>
+      <div class="summary-row"><span>الخصم</span><span id="sumDiscount" style="color:var(--red);">0 ج</span></div>
+      <div class="summary-row total"><span>الإجمالي</span><span id="sumTotal">0 ج</span></div>
+
+      <!-- طريقة الدفع -->
+      <div class="pay-methods" style="grid-template-columns: repeat(3, 1fr); gap: 6px;">
+        <button class="pay-btn active" data-pay="cash" onclick="setPayMethod(this)">💵 كاش</button>
+        <button class="pay-btn" data-pay="card" onclick="setPayMethod(this)">💳 فيزا</button>
+        <button class="pay-btn" data-pay="transfer" onclick="setPayMethod(this)">📲 تحويل</button>
+      </div>
+      <div class="pay-methods" style="grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px;">
+        <button class="pay-btn" data-pay="officer" onclick="setPayMethod(this)">👔 أوفيسير</button>
+        <button class="pay-btn" data-pay="cl" onclick="setPayMethod(this)">👥 موظف CL</button>
+        <button class="pay-btn" data-pay="hospitality" onclick="setPayMethod(this)">🪷 ضيافة</button>
+      </div>
+
+      <!-- تفاصيل الدفع الخاص -->
+      <div id="specialPayContainer" style="display:none; margin-top:8px; padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px dashed var(--border); text-align:right;">
+        <label id="specialPayLabel" style="display:block; font-size:11px; color:var(--gold); margin-bottom:4px; font-weight:700;"></label>
+        <select id="specialPaySelect" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff; font-size:12px; cursor:pointer;" onchange="onSpecialPaySelectChange()"></select>
+        <div id="specialPayBalanceHelp" style="font-size:11px; margin-top:4px; color:var(--muted); font-weight:600;"></div>
+      </div>
+
+      <button class="btn-pay" id="payBtn" onclick="checkout()" disabled>💰 إتمام الدفع</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: إضافة / تعديل صنف
+══════════════════════════════════════ -->
+<div class="overlay" id="itemModal">
+  <div class="modal" style="width:480px;">
+    <div class="modal-h">
+      <span class="title" id="itemModalTitle">➕ إضافة صنف</span>
+      <button class="m-close" onclick="closeModal('itemModal')">✕</button>
+    </div>
+
+    <div class="emoji-grid" id="emojiGrid"></div>
+
+    <div class="form-row">
+      <label>اسم الصنف *</label>
+      <input type="text" id="iName" placeholder="مثال: كباب مشكل" />
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-row">
+        <label>السعر (ج) *</label>
+        <input type="number" id="iPrice" placeholder="0" min="0" step="0.5" />
+      </div>
+      <div class="form-row">
+        <label>الكود (اختياري)</label>
+        <input type="text" id="iCode" placeholder="مثال: K01" />
+      </div>
+    </div>
+    <div class="form-row">
+      <label>الفئة *</label>
+      <div class="cat-pills" id="itemCatPills"></div>
+    </div>
+    <div class="form-row">
+      <label>وصف / ملاحظة</label>
+      <textarea id="iDesc" placeholder="وصف اختياري للصنف"></textarea>
+    </div>
+    <div class="form-row" style="display:flex;align-items:center;gap:10px;">
+      <input type="checkbox" id="iAvail" checked style="width:16px;height:16px;accent-color:var(--gold);" />
+      <label style="margin:0;color:var(--text);">الصنف متاح</label>
+    </div>
+    <input type="hidden" id="iId" />
+    <button class="btn-primary" onclick="saveItem()">💾 حفظ الصنف</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: إدارة الفئات
+══════════════════════════════════════ -->
+<div class="overlay" id="catsModal">
+  <div class="modal">
+    <div class="modal-h">
+      <span class="title">📂 إدارة الفئات</span>
+      <button class="m-close" onclick="closeModal('catsModal')">✕</button>
+    </div>
+    <div class="form-row">
+      <label>اسم الفئة الجديدة</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="newCatName" placeholder="مثال: مشويات" style="flex:1;" />
+        <button class="btn-primary" style="width:auto;padding:10px 16px;" onclick="addCat()">إضافة</button>
+      </div>
+    </div>
+    <div id="catsList"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: ملاحظة صنف
+══════════════════════════════════════ -->
+<div class="overlay" id="noteModal">
+  <div class="modal" style="width:360px;">
+    <div class="modal-h">
+      <span class="title">📝 ملاحظة على الصنف</span>
+      <button class="m-close" onclick="closeModal('noteModal')">✕</button>
+    </div>
+    <div class="note-btns" id="notePresets"></div>
+    <div class="form-row">
+      <label>أو اكتب ملاحظة مخصصة</label>
+      <textarea id="noteText" placeholder="مثال: بدون بصل، حار جداً..." rows="3"></textarea>
+    </div>
+    <button class="btn-primary" onclick="saveNote()">✅ تأكيد</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: فاتورة الدفع
+══════════════════════════════════════ -->
+<div class="overlay" id="receiptModal">
+  <div class="modal" style="width:380px;">
+    <div class="modal-h">
+      <span class="title">✅ تم الدفع!</span>
+      <button class="m-close" onclick="closeModal('receiptModal')">✕</button>
+    </div>
+    <div class="receipt" id="receiptContent"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button class="btn-primary" onclick="printReceipt()">🖨️ طباعة</button>
+      <button class="btn-primary" style="background:linear-gradient(135deg,var(--blue),#2563eb);color:#fff;" onclick="newOrder()">➕ أوردر جديد</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: تفاصيل الدليفري والكابتن
+══════════════════════════════════════ -->
+<div class="overlay" id="deliveryDetailsModal">
+  <div class="modal" style="width:400px;">
+    <div class="modal-h">
+      <span class="title">🛵 تفاصيل أوردر الدليفري والتوصيل</span>
+      <button class="m-close" onclick="closeModal('deliveryDetailsModal')">✕</button>
+    </div>
+    <div style="padding:10px 0;">
+      <div class="form-row" style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px;">اسم العميل *</label>
+        <input type="text" id="posDeliveryCustomerName" placeholder="شخص أو جهة الاستلام" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff;" required />
+      </div>
+      <div class="form-row" style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px;">رقم تليفون المحمول *</label>
+        <input type="text" id="posDeliveryCustomerPhone" oninput="searchAndFillClientInfo()" placeholder="مثال: 01012345678" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff;" required />
+      </div>
+      <div class="form-row" style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px;">عنوان التوصيل بالتفصيل *</label>
+        <textarea id="posDeliveryAddress" placeholder="الشارع، البناية، الدور، الشقة، وأبرز علامة مميزة" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff; font-family:inherit; font-size:12px;" rows="2" required></textarea>
+      </div>
+      <div class="form-row" style="margin-bottom:14px;">
+        <label style="display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px;">تعيين طيار التوصيل (من طاقم العمل) *</label>
+        <select id="posDeliveryRider" style="width:100%; padding:8px; border-radius:6px; background:var(--surface2); border:1.5px solid var(--border); color:#fff; cursor:pointer;">
+        </select>
+      </div>
+      <button class="btn-primary" style="margin-top:10px;" onclick="submitDeliveryCheckout()">🚀 تأكيد البيع وإرسال للتوصيل</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: تأكيد الحذف
+══════════════════════════════════════ -->
+<div class="overlay" id="deleteModal">
+  <div class="modal" style="width:340px;text-align:center;">
+    <div style="font-size:40px;margin-bottom:12px;">⚠️</div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:8px;" id="deleteMsg">مسح الأوردر؟</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;" id="deleteSubMsg">سيتم إرسال إشعار للأونر</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button class="btn-primary" style="background:var(--surface2);border:1.5px solid var(--border);color:var(--text);" onclick="closeModal('deleteModal')">إلغاء</button>
+      <button class="btn-primary" style="background:linear-gradient(135deg,var(--red),#dc2626);color:#fff;" id="deleteConfirmBtn">تأكيد الحذف</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  DB
+// ============================================================
+const DB = {
+  getSession:  () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession:() => localStorage.removeItem('cs_session'),
+  getItems:    () => JSON.parse(localStorage.getItem('cs_items')   || '[]'),
+  saveItems:   (d) => localStorage.setItem('cs_items', JSON.stringify(d)),
+  getCats:     () => JSON.parse(localStorage.getItem('cs_cats')    || '[]'),
+  saveCats:    (d) => localStorage.setItem('cs_cats', JSON.stringify(d)),
+  getTables:   () => JSON.parse(localStorage.getItem('cs_tables')  || '[]'),
+  saveTables:  (d) => localStorage.setItem('cs_tables', JSON.stringify(d)),
+  getOrders:   () => JSON.parse(localStorage.getItem('cs_orders')  || '[]'),
+  saveOrders:  (d) => localStorage.setItem('cs_orders', JSON.stringify(d)),
+  getSales:    () => JSON.parse(localStorage.getItem('cs_sales')   || '[]'),
+  saveSales:   (d) => localStorage.setItem('cs_sales', JSON.stringify(d)),
+  getTGConfig: () => JSON.parse(localStorage.getItem('cs_tg')      || 'null'),
+  getStock:    () => JSON.parse(localStorage.getItem('cs_stock')   || '[]'),
+  saveStock:   (d) => localStorage.setItem('cs_stock', JSON.stringify(d)),
+  getRecipes:  () => JSON.parse(localStorage.getItem('cs_recipes') || '[]'),
+  logGuardEvent: (action, details, value = 0) => {
+    const logs = JSON.parse(localStorage.getItem('cs_guard_logs') || '[]');
+    const session = JSON.parse(localStorage.getItem('cs_session') || 'null');
+    logs.push({
+      id: Date.now() + Math.random().toString(36).substr(2, 5),
+      timestamp: new Date().toISOString(),
+      user: session ? session.username : 'النظام',
+      role: session ? session.role : 'سيستم',
+      action,
+      details,
+      value: parseFloat(value) || 0
+    });
+    localStorage.setItem('cs_guard_logs', JSON.stringify(logs));
+  }
+};
+
+function isItemOutOfStock(item) {
+  if (!item.available) return true;
+  // Check recipes
+  const recipes = DB.getRecipes();
+  const stock = DB.getStock();
+  const r = recipes.find(rec => rec.menuId == item.id);
+  if (r && r.ingredients && r.ingredients.length > 0) {
+    for (const ing of r.ingredients) {
+      const raw = stock.find(s => s.id == ing.stockId);
+      if (!raw) return true; // Ingredient missing in stock list entirely
+      const ingQty = parseFloat(ing.qty) || 0;
+      const stockQty = parseFloat(raw.qty) || 0;
+      if (stockQty < ingQty) {
+        return true; // Not enough stock for this ingredient
+      }
+    }
+  }
+  return false;
+}
+
+function checkStockAvailabilityForActiveOrder(projectedItems) {
+  const recipes = DB.getRecipes();
+  const stock = DB.getStock();
+  
+  const requiredMap = {}; 
+  for (const item of projectedItems) {
+    const r = recipes.find(rec => rec.menuId == item.itemId);
+    if (r && r.ingredients) {
+      for (const ing of r.ingredients) {
+        const sId = ing.stockId;
+        const perQty = parseFloat(ing.qty) || 0;
+        const totalNeeded = perQty * (parseFloat(item.qty) || 0);
+        requiredMap[sId] = (requiredMap[sId] || 0) + totalNeeded;
+      }
+    }
+  }
+
+  for (const sId in requiredMap) {
+    const raw = stock.find(s => s.id == sId);
+    const needed = requiredMap[sId];
+    const available = raw ? (parseFloat(raw.qty) || 0) : 0;
+    if (available < needed) {
+      const rawName = raw ? raw.name : "مادة خام مجهولة";
+      return {
+        available: false,
+        error: `المخزون غير كافٍ لـ ${rawName}! متوفر ${available} ومطلوب للطلب الحالي ${needed.toFixed(2)}`
+      };
+    }
+  }
+  return { available: true };
+}
+
+// Auth guard
+const session = DB.getSession();
+if (!session) { 
+  window.location.href = 'index.html'; 
+}
+
+function enforcePermissions() {
+  if (!session) return;
+  const role = session.role;
+  const page = window.location.pathname.split('/').pop() || 'pos.html';
+
+  const FORBIDDEN_PAGES = {
+    cashier: ['inventory.html', 'expenses.html', 'crm.html', 'settings.html'],
+    manager: ['inventory.html', 'settings.html', 'hr.html', 'pos.html'],
+    accountant: ['pos.html', 'orders.html', 'tables.html', 'delivery.html', 'settings.html']
+  };
+
+  const SAFE_PAGES = {
+    cashier: 'pos.html',
+    manager: 'dashboard.html',
+    accountant: 'dashboard.html',
+    admin: 'dashboard.html'
+  };
+
+  if (FORBIDDEN_PAGES[role] && FORBIDDEN_PAGES[role].includes(page)) {
+    window.location.href = SAFE_PAGES[role] || 'index.html';
+    return;
+  }
+
+  const navItems = document.querySelectorAll('.sidebar-nav .nav-item, .sidebar-nav button.nav-item');
+  navItems.forEach(item => {
+    const clickAttr = item.getAttribute('onclick') || '';
+    if (FORBIDDEN_PAGES[role]) {
+      const isForbidden = FORBIDDEN_PAGES[role].some(p => clickAttr.includes(p));
+      if (isForbidden) {
+        item.style.display = 'none';
+      }
+    }
+  });
+
+  // Hide empty section titles
+  const sections = document.querySelectorAll('.sidebar-nav .nav-section-title');
+  sections.forEach(sec => {
+    let next = sec.nextElementSibling;
+    let hasVisibleItem = false;
+    while (next && !next.classList.contains('nav-section-title')) {
+      if (next.classList.contains('nav-item') && next.style.display !== 'none') {
+        hasVisibleItem = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    if (!hasVisibleItem) {
+      sec.style.display = 'none';
+    }
+  });
+}
+window.addEventListener('DOMContentLoaded', enforcePermissions);
+
+// ============================================================
+//  STATE
+// ============================================================
+let orderType    = 'dine';
+let selectedTable = null;
+let activeCat    = 'all';
+let order        = [];          // [{itemId, name, price, qty, note, emoji}]
+let payMethod    = 'cash';
+let editingItemId = null;
+let selectedEmoji = '🍽️';
+let noteTargetIdx = null;       // index في order
+
+const EMOJIS = ['🍕','🍔','🍗','🥩','🍖','🌮','🌯','🥗','🍱','🍣','🍜','🍝','🥘','🫕','🍲','🥙',
+                '🥪','🧆','🥚','🍳','🧇','🥞','🧀','🥦','🥕',
+                '🥤','🧃','☕','🍵','🧋','🍺','🥛','🍹','🍰','🎂','🍮','🍩','🍪','🍫','🧁','🍦'];
+
+const NOTE_PRESETS = ['بدون بصل','حار','خفيف','بدون ثوم','تقيل','إضافي جبن','بدون صوص','على الجانب'];
+
+const TYPE_LABELS = { dine:'🪑 صالة', take:'🥡 تيك أواي', delivery:'🛵 ديليفري' };
+
+// ============================================================
+//  SEED — فئات وأصناف تجريبية لو مفيش
+// ============================================================
+function seedMenuData() {
+  if (DB.getCats().length === 0) {
+    DB.saveCats([
+      {id:1, name:'مشويات'},
+      {id:2, name:'مقبلات'},
+      {id:3, name:'مشروبات'},
+      {id:4, name:'حلويات'},
+    ]);
+  }
+  if (DB.getItems().length === 0) {
+    DB.saveItems([
+      {id:1, name:'كباب مشكل',    price:85,  catId:1, emoji:'🥩', code:'K01', available:true},
+      {id:2, name:'كوارع',         price:70,  catId:1, emoji:'🍖', code:'K02', available:true},
+      {id:3, name:'فراخ مشوية',   price:90,  catId:1, emoji:'🍗', code:'K03', available:true},
+      {id:4, name:'حمام',          price:75,  catId:1, emoji:'🫕', code:'K04', available:true},
+      {id:5, name:'سلطة خضرا',    price:25,  catId:2, emoji:'🥗', code:'M01', available:true},
+      {id:6, name:'متبل',          price:20,  catId:2, emoji:'🫙', code:'M02', available:true},
+      {id:7, name:'حمص',           price:20,  catId:2, emoji:'🫙', code:'M03', available:true},
+      {id:8, name:'بيبسي',         price:15,  catId:3, emoji:'🥤', code:'D01', available:true},
+      {id:9, name:'عصير برتقال',   price:25,  catId:3, emoji:'🍊', code:'D02', available:true},
+      {id:10, name:'شاي',          price:10,  catId:3, emoji:'☕', code:'D03', available:true},
+      {id:11, name:'أم علي',       price:35,  catId:4, emoji:'🍮', code:'S01', available:true},
+      {id:12, name:'كنافة',        price:40,  catId:4, emoji:'🍰', code:'S02', available:true},
+    ]);
+  }
+  if (DB.getTables().length === 0) {
+    DB.saveTables(Array.from({length:10},(_,i)=>({id:i+1,number:i+1,status:'free',currentOrder:null})));
+  }
+}
+seedMenuData();
+
+// ============================================================
+//  INIT
+// ============================================================
+function init() {
+  buildEmojiGrid();
+  buildCatsBar();
+  buildItemsGrid();
+  buildTableSelector();
+  updateOrderUI();
+  updateOrderTime();
+  setInterval(updateOrderTime, 30000);
+}
+
+// ============================================================
+//  ORDER TYPE
+// ============================================================
+function setType(type) {
+  orderType = type;
+  document.querySelectorAll('.type-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.type === type));
+  document.getElementById('tableSelector').classList.toggle('show', type === 'dine');
+  document.getElementById('orderTypeLabel').textContent = TYPE_LABELS[type];
+  if (type !== 'dine') { selectedTable = null; document.getElementById('orderTableLabel').textContent = ''; }
+  buildTableSelector();
+}
+
+function buildTableSelector() {
+  const sel = document.getElementById('tableSelector');
+  const tables = DB.getTables();
+  sel.innerHTML = '<option value="">اختر طاولة</option>' +
+    tables.map(t => `<option value="${t.id}" ${selectedTable===t.id?'selected':''}>
+      طاولة ${t.number} ${t.status==='busy'?'🔴':t.status==='reserve'?'🟡':'🟢'}
+    </option>`).join('');
+}
+
+function setTable(id) {
+  selectedTable = id ? parseInt(id) : null;
+  const tables = DB.getTables();
+  const t = tables.find(t => t.id === selectedTable);
+  document.getElementById('orderTableLabel').textContent = t ? '🪑 طاولة ' + t.number : '';
+}
+
+// ============================================================
+//  CATS BAR
+// ============================================================
+function buildCatsBar() {
+  const cats = DB.getCats();
+  const bar = document.getElementById('catsBar');
+  bar.innerHTML = `<button class="cat-btn ${activeCat==='all'?'active':''}" onclick="setCat('all')">الكل</button>` +
+    cats.map(c => `<button class="cat-btn ${activeCat===c.id?'active':''}" onclick="setCat(${c.id})">${c.name}</button>`).join('');
+}
+
+function setCat(id) {
+  activeCat = id;
+  buildCatsBar();
+  buildItemsGrid();
+}
+
+// ============================================================
+//  ITEMS GRID
+// ============================================================
+function buildItemsGrid() {
+  const items = DB.getItems();
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+  const filtered = items.filter(item => {
+    const matchCat  = activeCat === 'all' || item.catId === activeCat;
+    const matchSrch = !search || item.name.toLowerCase().includes(search) || (item.code||'').toLowerCase().includes(search);
+    return matchCat && matchSrch;
+  });
+
+  const grid = document.getElementById('itemsGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><div class="e-icon">🍽️</div><div class="e-text">لا توجد أصناف${search?' مطابقة للبحث':''}</div></div>`;
+    return;
+  }
+  const cats = DB.getCats();
+  grid.innerHTML = filtered.map(item => {
+    const cat = cats.find(c => c.id === item.catId);
+    const isOut = isItemOutOfStock(item);
+    return `<div class="item-card ${isOut ? 'out-of-stock' : ''}" onclick="addToOrder(${item.id})">
+      ${cat ? `<span class="item-cat-badge">${cat.name}</span>` : ''}
+      <span class="item-emoji">${item.emoji||'🍽️'}</span>
+      <span class="item-name">${item.name}</span>
+      <span class="item-price">${item.price} ج</span>
+    </div>`;
+  }).join('');
+}
+
+function filterItems() { buildItemsGrid(); }
+
+// ============================================================
+//  ADD TO ORDER
+// ============================================================
+function addToOrder(itemId) {
+  const items = DB.getItems();
+  const item = items.find(i => i.id === itemId);
+  if (!item) return;
+
+  if (isItemOutOfStock(item)) {
+    showToast('⚠️ هذا الصنف ملغى أو نفدت خامات تحضيره من المخزن!', 'error');
+    return;
+  }
+
+  // Stock projection check
+  const projected = JSON.parse(JSON.stringify(order));
+  const existingProj = projected.find(o => o.itemId === itemId && !o.note);
+  if (existingProj) {
+    existingProj.qty++;
+  } else {
+    projected.push({ itemId, qty: 1 });
+  }
+
+  const check = checkStockAvailabilityForActiveOrder(projected);
+  if (!check.available) {
+    showToast(check.error, 'error');
+    return;
+  }
+
+  const existing = order.find(o => o.itemId === itemId && !o.note);
+  if (existing) {
+    existing.qty++;
+  } else {
+    order.push({ itemId, name: item.name, price: item.price, qty: 1, note: '', emoji: item.emoji||'🍽️' });
+  }
+  updateOrderUI();
+  // إشعار شاشة العميل
+  broadcastOrder();
+}
+
+function changeQty(idx, delta) {
+  if (delta > 0) {
+    const projected = JSON.parse(JSON.stringify(order));
+    projected[idx].qty += delta;
+    const check = checkStockAvailabilityForActiveOrder(projected);
+    if (!check.available) {
+      showToast(check.error, 'error');
+      return;
+    }
+  }
+
+  order[idx].qty += delta;
+  if (order[idx].qty <= 0) {
+    order.splice(idx, 1);
+  }
+  updateOrderUI();
+  broadcastOrder();
+}
+
+function removeItem(idx) {
+  order.splice(idx, 1);
+  updateOrderUI();
+  broadcastOrder();
+}
+
+function openNote(idx) {
+  noteTargetIdx = idx;
+  document.getElementById('noteText').value = order[idx].note || '';
+  const presets = document.getElementById('notePresets');
+  presets.innerHTML = NOTE_PRESETS.map(p =>
+    `<button class="note-preset" onclick="applyPreset('${p}')">${p}</button>`
+  ).join('');
+  openModal('noteModal');
+}
+
+function applyPreset(text) {
+  document.getElementById('noteText').value = text;
+}
+
+function saveNote() {
+  if (noteTargetIdx !== null) {
+    order[noteTargetIdx].note = document.getElementById('noteText').value.trim();
+    updateOrderUI();
+  }
+  closeModal('noteModal');
+}
+
+// ============================================================
+//  ORDER UI
+// ============================================================
+function updateOrderUI() {
+  const container = document.getElementById('orderItems');
+  const emptyEl   = container.querySelector('#orderEmpty') || document.getElementById('orderEmpty');
+
+  if (order.length === 0) {
+    container.innerHTML = '';
+    if (emptyEl) {
+      container.appendChild(emptyEl.cloneNode(true));
+      const newlyCloned = container.querySelector('#orderEmpty');
+      if (newlyCloned) newlyCloned.style.display = 'flex';
+    } else {
+      container.innerHTML = `<div class="order-empty" id="orderEmpty" style="display: flex;">
+        <div class="oe-icon">🛒</div>
+        <div class="oe-text">اختر أصناف من القائمة</div>
+      </div>`;
+    }
+    document.getElementById('payBtn').disabled = true;
+  } else {
+    container.innerHTML = order.map((o, i) => `
+      <div class="order-item">
+        <span style="font-size:20px;">${o.emoji}</span>
+        <div style="flex:1;min-width:0;">
+          <div class="oi-name">${o.name}</div>
+          ${o.note ? `<div class="oi-note">📝 ${o.note}</div>` : ''}
+        </div>
+        <div class="qty-ctrl">
+          <button class="qty-btn minus" onclick="changeQty(${i},-1)">−</button>
+          <span class="qty-num">${o.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${i},1)">+</button>
+        </div>
+        <span class="oi-price">${(o.price*o.qty).toLocaleString('ar-EG')} ج</span>
+        <button class="oi-del" onclick="openNote(${i})" title="ملاحظة">📝</button>
+        <button class="oi-del" onclick="removeItem(${i})" title="حذف">✕</button>
+      </div>`).join('');
+    document.getElementById('payBtn').disabled = false;
+  }
+
+  calcTotals();
+  updateOrderNum();
+}
+
+function calcTotals() {
+  const subtotal = order.reduce((s,o) => s + o.price * o.qty, 0);
+  const discVal  = parseFloat(document.getElementById('discountVal').value) || 0;
+  const discType = document.getElementById('discountType').value;
+  const discount = discType === 'pct' ? subtotal * (discVal/100) : Math.min(discVal, subtotal);
+  const total    = subtotal - discount;
+
+  document.getElementById('sumSubtotal').textContent = subtotal.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('sumDiscount').textContent = discount > 0 ? '- ' + discount.toLocaleString('ar-EG') + ' ج' : '0 ج';
+  document.getElementById('sumTotal').textContent    = total.toLocaleString('ar-EG') + ' ج';
+}
+
+function updateOrderNum() {
+  const orders = DB.getOrders();
+  document.getElementById('orderNum').textContent = '#' + (orders.length + 1);
+}
+
+function updateOrderTime() {
+  const now = new Date();
+  document.getElementById('orderTime').textContent =
+    '🕐 ' + now.toLocaleTimeString('ar-EG', {hour:'2-digit',minute:'2-digit'});
+}
+
+function setPayMethod(btn) {
+  payMethod = btn.dataset.pay;
+  document.querySelectorAll('.pay-btn').forEach(b => b.classList.toggle('active', b === btn));
+
+  const container = document.getElementById('specialPayContainer');
+  const label = document.getElementById('specialPayLabel');
+  const select = document.getElementById('specialPaySelect');
+  const help = document.getElementById('specialPayBalanceHelp');
+
+  if (!container || !label || !select || !help) return;
+
+  if (payMethod === 'officer') {
+    container.style.display = 'block';
+    label.innerHTML = '👤 اختر المدير المصرح له (ميزانية 2000 ج لكل فاتورة):';
+    
+    let officers = JSON.parse(localStorage.getItem('cs_officers') || '[]');
+    if (officers.length === 0) {
+      officers = [
+        { id: 1, name: "علاء جلال (أمين عام)", balance: 2000 },
+        { id: 2, name: "إبراهيم الصاوي (مدير الأغذية)", balance: 2000 },
+        { id: 3, name: "يوسف الصباغ (مدير الصالة)", balance: 2000 }
+      ];
+      localStorage.setItem('cs_officers', JSON.stringify(officers));
+    }
+    select.innerHTML = officers.map(o => `<option value="${o.id}" data-type="officer" data-balance="${o.balance}">${o.name} (المتبقي: ${o.balance} ج)</option>`).join('');
+    onSpecialPaySelectChange();
+
+  } else if (payMethod === 'cl') {
+    container.style.display = 'block';
+    label.innerHTML = '👥 اختر الموظف (خصومات الأجل نهاية الشهر):';
+    
+    let emps = JSON.parse(localStorage.getItem('cs_employees_cl') || '[]');
+    if (emps.length === 0) {
+      emps = [
+        { id: 101, name: "سيد حسن (المطبخ)", spent: 0 },
+        { id: 102, name: "محمود بدوي (باريستا)", spent: 0 },
+        { id: 103, name: "كريم شحاته (صالة)", spent: 0 },
+        { id: 104, name: "أحمد رفاعي (ويتر)", spent: 0 }
+      ];
+      localStorage.setItem('cs_employees_cl', JSON.stringify(emps));
+    }
+    select.innerHTML = emps.map(e => `<option value="${e.id}" data-type="cl" data-spent="${e.spent}">${e.name} (مسحوبات: ${e.spent} ج)</option>`).join('');
+    onSpecialPaySelectChange();
+
+  } else if (payMethod === 'hospitality') {
+    container.style.display = 'block';
+    label.innerHTML = '🪷 معتمد الضيافة والمجاملات (Free):';
+    select.innerHTML = `
+      <option value="owner" data-type="hospitality">المالك / صاحب المنشأة</option>
+      <option value="manager" data-type="hospitality">مدير الصالة المناوب</option>
+      <option value="chef" data-type="hospitality">الرئيس التنفيذي للطهاة</option>
+    `;
+    help.innerHTML = 'سعر بيع الفاتورة 0 ج وتُسجل كعجز ضيافة وتُخصم من المستودع';
+    
+  } else {
+    container.style.display = 'none';
+  }
+}
+
+function onSpecialPaySelectChange() {
+  const select = document.getElementById('specialPaySelect');
+  if (!select) return;
+  const opt = select.options[select.selectedIndex];
+  const help = document.getElementById('specialPayBalanceHelp');
+  if (!opt || !help) return;
+  
+  const type = opt.getAttribute('data-type');
+  if (type === 'officer') {
+    const bal = parseFloat(opt.getAttribute('data-balance')) || 0;
+    help.innerHTML = `الرصيد المتاح حالياً لهذه الفاتورة: <span style="font-weight:900;color:var(--green);">${bal.toLocaleString('ar-EG')} ج</span>`;
+  } else if (type === 'cl') {
+    const spent = parseFloat(opt.getAttribute('data-spent')) || 0;
+    help.innerHTML = `إجمالي مسحوبات الرواتب السابقة: <span style="font-weight:900;color:var(--gold);">${spent.toLocaleString('ar-EG')} ج</span>`;
+  }
+}
+
+function searchAndFillClientInfo() {
+  const phone = document.getElementById('posDeliveryCustomerPhone').value.trim();
+  if (phone.length >= 4) {
+    const customers = JSON.parse(localStorage.getItem('cs_customers') || '[]');
+    const c = customers.find(item => item.phone && item.phone.toString() === phone);
+    if (c) {
+      document.getElementById('posDeliveryCustomerName').value = c.name || '';
+      if (c.address) {
+        document.getElementById('posDeliveryAddress').value = c.address;
+        showToast('🔄 تم استيراد عنوان وبيانات عميل مسجل تلقائياً!');
+      }
+    }
+  }
+}
+
+// ============================================================
+//  CHECKOUT
+// ============================================================
+function openDeliveryDetailsModal() {
+  const staff = JSON.parse(localStorage.getItem('cs_staff') || '[]');
+  const caps = JSON.parse(localStorage.getItem('cs_captains') || '[]');
+
+  const riders = [];
+  // fetch pilots from staff
+  staff.forEach(s => {
+    if (s.role && (s.role.includes('دليفري') || s.role.includes('توصيل') || s.role.includes('طيار'))) {
+      riders.push(s.name);
+    }
+  });
+  // fetch CRM captains
+  caps.forEach(c => {
+    riders.push(c.name);
+  });
+
+  const select = document.getElementById('posDeliveryRider');
+  if (riders.length === 0) {
+    select.innerHTML = '<option value="دليفري مستقل">(لم يتم تسجيل موظف دليفري - دليفري مستقل)</option>';
+  } else {
+    const uniqueRiders = [...new Set(riders)];
+    select.innerHTML = uniqueRiders.map(r => `<option value="${r}">${r}</option>`).join('');
+  }
+
+  // Clear inputs
+  document.getElementById('posDeliveryCustomerName').value = '';
+  document.getElementById('posDeliveryCustomerPhone').value = '';
+  document.getElementById('posDeliveryAddress').value = '';
+
+  openModal('deliveryDetailsModal');
+}
+
+function submitDeliveryCheckout() {
+  const name = document.getElementById('posDeliveryCustomerName').value.trim();
+  const phone = document.getElementById('posDeliveryCustomerPhone').value.trim();
+  const addr = document.getElementById('posDeliveryAddress').value.trim();
+  const rider = document.getElementById('posDeliveryRider').value;
+
+  if (!name || !phone || !addr) {
+    return showToast('⚠️ يرجى تعبئة كافة حقول العميل والعنوان والمحمول', 'error');
+  }
+
+  execCheckout({
+    customer: name,
+    customerPhone: phone,
+    dAddr: addr,
+    dCapName: rider || 'دليفري مستقل',
+    dStatus: 'pending'
+  });
+}
+
+function checkout() {
+  if (order.length === 0) return;
+  if (orderType === 'dine' && !selectedTable) {
+    return showToast('⚠️ اختر طاولة أولاً', 'error');
+  }
+
+  if (orderType === 'delivery') {
+    openDeliveryDetailsModal();
+    return;
+  }
+
+  execCheckout();
+}
+
+function execCheckout(deliveryData = null) {
+  const subtotal = order.reduce((s,o) => s + o.price * o.qty, 0);
+  const discVal  = parseFloat(document.getElementById('discountVal').value) || 0;
+  const discType = document.getElementById('discountType').value;
+  const discount = discType === 'pct' ? subtotal * (discVal/100) : Math.min(discVal, subtotal);
+  const total    = subtotal - discount;
+
+  const now    = new Date();
+  const orders = DB.getOrders();
+  const oId    = orders.length > 0 ? (Math.max(...orders.map(o => parseInt(o.id) || 0)) + 1) : 1;
+
+  const newOrder = {
+    id:         oId,
+    type:       orderType,
+    tableId:    selectedTable,
+    tableLabel: selectedTable ? 'طاولة ' + DB.getTables().find(t=>t.id===selectedTable)?.number : null,
+    items:      [...order],
+    subtotal, discount, total,
+    payMethod,
+    status:     'paid',
+    time:       now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}),
+    date:       now.toISOString().split('T')[0],
+    createdAt:  now.toISOString(),
+  };
+
+  if (deliveryData) {
+    newOrder.customer = deliveryData.customer;
+    newOrder.customerPhone = deliveryData.customerPhone;
+    newOrder.dAddr = deliveryData.dAddr;
+    newOrder.dCapName = deliveryData.dCapName;
+    newOrder.dStatus = deliveryData.dStatus;
+  }
+
+  // Save or update customer in cs_customers automatically
+  if (deliveryData && deliveryData.customerPhone) {
+    try {
+      const custs = JSON.parse(localStorage.getItem('cs_customers') || '[]');
+      let c = custs.find(curr => curr.phone && curr.phone.toString() === deliveryData.customerPhone.toString());
+      if (c) {
+        c.orders = (parseInt(c.orders) || 0) + 1;
+        c.points = (parseInt(c.points) || 0) + 10;
+        c.name = deliveryData.customer;
+        c.address = deliveryData.dAddr; // Update/save default address
+      } else {
+        c = {
+          id: Date.now(),
+          name: deliveryData.customer,
+          phone: deliveryData.customerPhone,
+          address: deliveryData.dAddr,
+          orders: 1,
+          points: 10
+        };
+        custs.push(c);
+      }
+      localStorage.setItem('cs_customers', JSON.stringify(custs));
+    } catch (err) {
+      console.error("CRM save customer error:", err);
+    }
+  }
+
+  // Handle special payment types
+  if (payMethod === 'officer') {
+    const select = document.getElementById('specialPaySelect');
+    const officerId = select ? parseInt(select.value) : null;
+    if (officerId) {
+      const officers = JSON.parse(localStorage.getItem('cs_officers') || '[]');
+      const off = officers.find(o => o.id == officerId);
+      if (off) {
+        off.balance = parseFloat((off.balance - total).toFixed(2));
+        newOrder.officerName = off.name;
+        newOrder.officerId = off.id;
+        localStorage.setItem('cs_officers', JSON.stringify(officers));
+        DB.logGuardEvent('رصيد أوفيسير', `تم خصم ${total.toFixed(2)} ج من ميزانية المدير المعين "${off.name}". الرصيد المتبقي له: ${off.balance} ج`, total);
+      }
+    }
+  } else if (payMethod === 'cl') {
+    const select = document.getElementById('specialPaySelect');
+    const employeeId = select ? parseInt(select.value) : null;
+    if (employeeId) {
+      const emps = JSON.parse(localStorage.getItem('cs_employees_cl') || '[]');
+      const emp = emps.find(e => e.id == employeeId);
+      if (emp) {
+        emp.spent = parseFloat(((emp.spent || 0) + total).toFixed(2));
+        newOrder.employeeName = emp.name;
+        newOrder.employeeId = emp.id;
+        localStorage.setItem('cs_employees_cl', JSON.stringify(emps));
+        DB.logGuardEvent('مسحوبات موظف CL', `تم تسجيل مسحوبات أجل لـ "${emp.name}" بقيمة ${total.toFixed(2)} ج لتُقيد بخصومات آخر الشهر.`, total);
+      }
+    }
+  } else if (payMethod === 'hospitality') {
+    const select = document.getElementById('specialPaySelect');
+    const authorizer = select ? select.value : 'owner';
+    newOrder.hospitalityAuthorizer = authorizer;
+    const authLabels = { owner: 'المالك / الإدارة العليا', manager: 'مدير الصالة المناوب', chef: 'الهيد شيف' };
+    DB.logGuardEvent('فاتورة ضيافة (Free)', `فاتورة ضيافة بقيمة ${total.toFixed(2)} ج معتمدة من "${authLabels[authorizer] || authorizer}"`, total);
+  }
+
+  // Normal discount logging for guard logs
+  if (discount > 0 && payMethod !== 'hospitality') {
+    DB.logGuardEvent('خصم كاشير', `تم تطبيق خصم بقيمة ${discount.toFixed(2)} ج على الفاتورة #${oId} (خصم ممرر: ${discVal} ${discType === 'pct' ? '%' : 'ج'})`, discount);
+  }
+
+  orders.push(newOrder);
+  DB.saveOrders(orders);
+
+  // خصم الخامات من المستودع بناءً على الريسيبي والمكونات
+  try {
+    const recipes = DB.getRecipes();
+    const stock = DB.getStock();
+    order.forEach(item => {
+      const r = recipes.find(rec => rec.menuId == item.itemId);
+      if (r && r.ingredients) {
+        r.ingredients.forEach(ing => {
+          const rawItem = stock.find(s => s.id == ing.stockId);
+          if (rawItem) {
+            const requiredQty = (parseFloat(ing.qty) || 0) * (parseFloat(item.qty) || 0);
+            rawItem.qty = Math.max(0, (parseFloat(rawItem.qty) || 0) - requiredQty);
+          }
+        });
+      }
+    });
+    DB.saveStock(stock);
+  } catch (err) {
+    console.error("Error deducting stock recipes:", err);
+  }
+
+  // تحديث مبيعات اليوم
+  updateDailySales(total);
+
+  // تحديث حالة الطاولة
+  if (orderType === 'dine' && selectedTable) {
+    const tables = DB.getTables();
+    const t = tables.find(t => t.id === selectedTable);
+    if (t) {
+      t.status = 'busy'; // تفضل مشغولة بناءً على طلب المستخدم
+      t.total = total;
+      t.items = order.map(it => ({ name: it.name, qty: it.qty, price: it.price }));
+      if (!t.waiter || t.waiter === '—') {
+        t.waiter = 'وليد صبحي صالة'; // افتراضي
+      }
+    }
+    DB.saveTables(tables);
+  }
+
+  // إرسال تليجرام
+  sendTelegram(deliveryData ? '🛵 دليفري جديد' : '✅ دفع', newOrder);
+
+  // فاتورة
+  showReceipt(newOrder);
+
+  if (deliveryData) {
+    closeModal('deliveryDetailsModal');
+    showToast('تم شحن الأوردر وتحويلك لصفحة الدليفري 🛵💨');
+    setTimeout(() => {
+      window.location.href = 'delivery.html';
+    }, 1200);
+  }
+}
+
+function updateDailySales(amount) {
+  // If payment method is officer, cl, or hospitality, we do NOT increase manual physical cash in drawer (cs_sales)
+  if (['officer', 'cl', 'hospitality'].includes(payMethod)) {
+    return; // Skip drawer update entirely
+  }
+  const today = new Date().toISOString().split('T')[0];
+  const sales = DB.getSales();
+  const idx = sales.findIndex(s => s.date === today);
+  if (idx >= 0) { sales[idx].total += amount; sales[idx].count++; }
+  else sales.push({ date: today, total: amount, count: 1 });
+  DB.saveSales(sales);
+}
+
+function showReceipt(o) {
+  const cats = DB.getCats();
+  const payLabels = { cash:'كاش', card:'فيزا', transfer:'تحويل', officer:'أوفيسير 👔', cl:'موظف CL 👥', hospitality:'ضيافة 🪷' };
+  document.getElementById('receiptContent').innerHTML = `
+    <div class="r-title">🏪 CashierSystem</div>
+    <div style="font-size:11px;color:#666;margin:4px 0;">${new Date().toLocaleString('ar-EG')}</div>
+    <hr/>
+    <div class="r-row"><span>رقم الأوردر</span><span>#${o.id}</span></div>
+    <div class="r-row"><span>النوع</span><span>${TYPE_LABELS[o.type]}</span></div>
+    ${o.tableLabel ? `<div class="r-row"><span>الطاولة</span><span>${o.tableLabel}</span></div>` : ''}
+    <hr/>
+    ${o.items.map(i=>`
+      <div class="r-row">
+        <span>${i.emoji} ${i.name} × ${i.qty}</span>
+        <span>${(i.price*i.qty).toLocaleString('ar-EG')} ج</span>
+      </div>
+      ${i.note?`<div style="font-size:11px;color:#888;text-align:right;">📝 ${i.note}</div>`:''}
+    `).join('')}
+    <hr/>
+    <div class="r-row"><span>المجموع</span><span>${o.subtotal.toLocaleString('ar-EG')} ج</span></div>
+    ${o.discount>0?`<div class="r-row"><span>خصم</span><span>- ${o.discount.toLocaleString('ar-EG')} ج</span></div>`:''}
+    <div class="r-row r-total"><span>الإجمالي</span><span>${o.total.toLocaleString('ar-EG')} ج</span></div>
+    <hr/>
+    <div class="r-row"><span>طريقة الدفع</span><span>${payLabels[o.payMethod] || o.payMethod}</span></div>
+    <div style="margin-top:10px;font-size:12px;color:#888;">شكراً لزيارتكم 🙏</div>
+  `;
+  openModal('receiptModal');
+}
+
+function printReceipt() {
+  const content = document.getElementById('receiptContent').innerHTML;
+  const w = window.open('','_blank','width=380,height=600');
+  const css = `
+    body{font-family:Cairo,sans-serif;padding:20px;font-size:13px;}
+    .r-row{display:flex;justify-content:space-between;padding:3px 0;}
+    .r-total{font-weight:900;font-size:16px;}
+    hr{border:none;border-top:1px dashed #ccc;margin:8px 0;}
+    @media print{button{display:none!important}}
+  `;
+  w.document.write('\x3Chtml dir="rtl"\x3E\x3Chead\x3E\x3Cstyle\x3E' + css + '\x3C/style\x3E\x3C/head\x3E\x3Cbody\x3E' + content + '\x3Cbr\x3E\x3Cbutton onclick="window.print()"\x3E🖨️ اطبع\x3C/button\x3E\x3C/body\x3E\x3C/html\x3E');
+  w.document.close();
+}
+
+function newOrder() {
+  order = [];
+  selectedTable = null;
+  document.getElementById('discountVal').value = '';
+  document.getElementById('tableSelector').value = '';
+  document.getElementById('orderTableLabel').textContent = '';
+  updateOrderUI();
+  buildTableSelector();
+  closeModal('receiptModal');
+  broadcastOrder();
+}
+
+// ============================================================
+//  CLEAR ORDER
+// ============================================================
+function clearOrder() {
+  if (order.length === 0) return showToast('الأوردر فاضي أصلاً', 'error');
+  document.getElementById('deleteMsg').textContent = 'هتمسح الأوردر الحالي؟';
+  document.getElementById('deleteSubMsg').textContent = 'سيتم إرسال إشعار للأونر بالحذف';
+  document.getElementById('deleteConfirmBtn').onclick = () => {
+    sendTelegram('🗑 حذف أوردر', { id:'—', items: order, total: order.reduce((s,o)=>s+o.price*o.qty,0) });
+    order = [];
+    updateOrderUI();
+    broadcastOrder();
+    closeModal('deleteModal');
+    showToast('تم مسح الأوردر', 'error');
+  };
+  openModal('deleteModal');
+}
+
+// ============================================================
+//  TELEGRAM
+// ============================================================
+function sendTelegram(eventType, orderData) {
+  const cfg = DB.getTGConfig();
+  if (!cfg || !cfg.token || !cfg.chatId) return;
+  const text = `${eventType}\n` +
+    `📋 أوردر #${orderData.id}\n` +
+    `🏷️ ${TYPE_LABELS[orderData.type]||''}\n` +
+    (orderData.tableLabel ? `🪑 ${orderData.tableLabel}\n` : '') +
+    `📦 الأصناف:\n${(orderData.items||[]).map(i=>`  • ${i.name} ×${i.qty} = ${i.price*i.qty} ج`).join('\n')}\n` +
+    `💰 الإجمالي: ${orderData.total} ج\n` +
+    `🕐 ${new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}`;
+  fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ chat_id: cfg.chatId, text }),
+  }).catch(() => {});
+}
+
+// ============================================================
+//  CUSTOMER DISPLAY (BroadcastChannel)
+// ============================================================
+let bc = null;
+function openCustomerDisplay() {
+  sessionStorage.setItem('intentional_nav','1');
+  const w = window.open('customer-display.html','customer_display',
+    'width=800,height=600,menubar=no,toolbar=no,location=no');
+  if (!bc) bc = new BroadcastChannel('cs_order');
+  setTimeout(() => broadcastOrder(), 800);
+}
+
+function broadcastOrder() {
+  if (!bc) { try { bc = new BroadcastChannel('cs_order'); } catch(e){return;} }
+  const subtotal = order.reduce((s,o) => s + o.price * o.qty, 0);
+  const discVal  = parseFloat(document.getElementById('discountVal')?.value) || 0;
+  const discType = document.getElementById('discountType')?.value || 'flat';
+  const discount = discType === 'pct' ? subtotal*(discVal/100) : Math.min(discVal,subtotal);
+  bc.postMessage({ type:'order_update', items: order, subtotal, discount, total: subtotal-discount });
+}
+
+// ============================================================
+//  ADD / EDIT ITEM MODAL
+// ============================================================
+function openAddItem(itemId = null) {
+  editingItemId = itemId;
+  buildEmojiGrid();
+  buildItemCatPills();
+  selectedEmoji = '🍽️';
+
+  if (itemId) {
+    const item = DB.getItems().find(i => i.id === itemId);
+    if (!item) return;
+    document.getElementById('itemModalTitle').textContent = '✏️ تعديل الصنف';
+    document.getElementById('iName').value  = item.name;
+    document.getElementById('iPrice').value = item.price;
+    document.getElementById('iCode').value  = item.code || '';
+    document.getElementById('iDesc').value  = item.desc || '';
+    document.getElementById('iAvail').checked = item.available !== false;
+    document.getElementById('iId').value    = item.id;
+    selectedEmoji = item.emoji || '🍽️';
+    // تحديد الفئة
+    document.querySelectorAll('.cat-pill').forEach(p =>
+      p.classList.toggle('sel', parseInt(p.dataset.catId) === item.catId));
+    // تحديد الإيموجي
+    document.querySelectorAll('.emoji-opt').forEach(e =>
+      e.classList.toggle('sel', e.dataset.emoji === selectedEmoji));
+  } else {
+    document.getElementById('itemModalTitle').textContent = '➕ إضافة صنف';
+    document.getElementById('iName').value = document.getElementById('iPrice').value =
+    document.getElementById('iCode').value = document.getElementById('iDesc').value = '';
+    document.getElementById('iAvail').checked = true;
+    document.getElementById('iId').value = '';
+  }
+  openModal('itemModal');
+}
+
+function buildEmojiGrid() {
+  document.getElementById('emojiGrid').innerHTML = EMOJIS.map(e =>
+    `<div class="emoji-opt ${e===selectedEmoji?'sel':''}" data-emoji="${e}"
+      onclick="selectEmoji('${e}')">${e}</div>`).join('');
+}
+
+function selectEmoji(e) {
+  selectedEmoji = e;
+  document.querySelectorAll('.emoji-opt').forEach(el =>
+    el.classList.toggle('sel', el.dataset.emoji === e));
+}
+
+function buildItemCatPills() {
+  const cats = DB.getCats();
+  document.getElementById('itemCatPills').innerHTML = cats.map(c =>
+    `<div class="cat-pill" data-cat-id="${c.id}" onclick="selectItemCat(${c.id})">${c.name}</div>`
+  ).join('');
+}
+
+function selectItemCat(id) {
+  document.querySelectorAll('.cat-pill').forEach(p =>
+    p.classList.toggle('sel', parseInt(p.dataset.catId) === id));
+}
+
+function saveItem() {
+  const name  = document.getElementById('iName').value.trim();
+  const price = parseFloat(document.getElementById('iPrice').value);
+  const code  = document.getElementById('iCode').value.trim();
+  const desc  = document.getElementById('iDesc').value.trim();
+  const avail = document.getElementById('iAvail').checked;
+  const catEl = document.querySelector('.cat-pill.sel');
+  const catId = catEl ? parseInt(catEl.dataset.catId) : null;
+
+  if (!name)        return showToast('⚠️ أدخل اسم الصنف', 'error');
+  if (isNaN(price)) return showToast('⚠️ أدخل سعر صحيح', 'error');
+  if (!catId)       return showToast('⚠️ اختر فئة', 'error');
+
+  const items = DB.getItems();
+  if (editingItemId) {
+    const idx = items.findIndex(i => i.id === editingItemId);
+    if (idx >= 0) items[idx] = { ...items[idx], name, price, code, desc, catId, emoji: selectedEmoji, available: avail };
+  } else {
+    items.push({ id: Date.now(), name, price, code, desc, catId, emoji: selectedEmoji, available: avail });
+  }
+  DB.saveItems(items);
+  buildItemsGrid();
+  closeModal('itemModal');
+  showToast(editingItemId ? '✅ تم تعديل الصنف' : '✅ تم إضافة الصنف', 'success');
+}
+
+// ============================================================
+//  MANAGE CATS
+// ============================================================
+function openManageCats() {
+  renderCatsList();
+  openModal('catsModal');
+}
+
+function renderCatsList() {
+  const cats = DB.getCats();
+  document.getElementById('catsList').innerHTML = cats.length === 0
+    ? '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">لا توجد فئات بعد</div>'
+    : cats.map(c => `
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+        <span style="flex:1;font-size:14px;font-weight:600;">${c.name}</span>
+        <button style="background:none;border:none;cursor:pointer;color:var(--red);font-size:16px;"
+          onclick="deleteCat(${c.id})">🗑</button>
+      </div>`).join('');
+}
+
+function addCat() {
+  const name = document.getElementById('newCatName').value.trim();
+  if (!name) return showToast('⚠️ اكتب اسم الفئة', 'error');
+  const cats = DB.getCats();
+  if (cats.find(c => c.name === name)) return showToast('⚠️ الفئة موجودة', 'error');
+  cats.push({ id: Date.now(), name });
+  DB.saveCats(cats);
+  document.getElementById('newCatName').value = '';
+  renderCatsList();
+  buildCatsBar();
+  buildItemCatPills();
+  showToast('✅ تم إضافة الفئة', 'success');
+}
+
+function deleteCat(id) {
+  const cats  = DB.getCats().filter(c => c.id !== id);
+  const items = DB.getItems().filter(i => i.catId !== id);
+  DB.saveCats(cats);
+  DB.saveItems(items);
+  renderCatsList();
+  buildCatsBar();
+  buildItemsGrid();
+  showToast('تم حذف الفئة وأصنافها', 'error');
+}
+
+// ============================================================
+//  MODAL HELPERS
+// ============================================================
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+// ============================================================
+//  TOAST
+// ============================================================
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  if (t) {
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+}
+
+// ============================================================
+//  NAV
+// ============================================================
+function navigate(page) {
+  window.location.href = page;
+}
+
+// ============================================================
+//  START
+// ============================================================
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — الحسابات والوردية اليومية</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg:        #09090b;
+  --surface:   #121214;
+  --surface2:  #18181b;
+  --border:    #222225;
+  --gold:      #ecd599;
+  --gold-dim:  #cca864;
+  --green:     #34d399;
+  --red:       #f87171;
+  --blue:      #a5f3fc;
+  --purple:    #e9d5ff;
+  --text:      #f4f4f5;
+  --muted:     #71717a;
+  --radius:    12px;
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  z-index: 50;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sidebar-logo .icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(245,158,11,.25);
+}
+.sidebar-logo .name { font-size: 15px; font-weight: 900; line-height: 1.2; }
+.sidebar-logo .name span { color: var(--gold); }
+.sidebar-logo .ver { font-size: 10px; color: var(--muted); }
+
+.sidebar-user {
+  padding: 14px 16px; margin: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--purple), #6d28d9);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.user-info .uname { font-size: 13px; font-weight: 700; }
+.user-info .urole {
+  font-size: 11px; color: var(--gold); background: rgba(245,158,11,.1);
+  padding: 1px 8px; border-radius: 20px; display: inline-block; margin-top: 2px;
+}
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-section-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  cursor: pointer; transition: background .15s, color .15s;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  position: relative; text-decoration: none; border: none; background: none;
+  width: 100%; text-align: right; font-family: 'Inter', 'Cairo', sans-serif;
+}
+.nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active {
+  background: rgba(236, 213, 153, 0.04) !important; color: var(--gold) !important;
+  border-right: 3px solid var(--gold) !important;
+  border-radius: 6px;
+}
+.nav-item.active::before {
+  display: none !important;
+}
+
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.btn-logout {
+  width: 100%; padding: 10px; background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.2); border-radius: 10px;
+  color: #fca5a5; font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-logout:hover { background: rgba(239,68,68,.2); }
+
+/* ============================================================
+   MAIN
+============================================================ */
+.main {
+  flex: 1;
+  margin-right: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* topbar */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 28px; height: 64px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 40;
+}
+.topbar-title { font-size: 18px; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+
+.topbar-date {
+  font-size: 13px; color: var(--muted); background: var(--surface2);
+  padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border);
+}
+
+/* ============================================================
+   CONTENT
+============================================================ */
+.content { padding: 28px; flex: 1; display: flex; flex-direction: column; gap: 24px; }
+
+/* Dashboard of Drawers */
+.accounts-grid {
+  display: grid; grid-template-columns: 2fr 1fr; gap: 24px;
+}
+
+.card-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+}
+.card-panel-h {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
+}
+.card-panel-title { font-size: 16px; font-weight: 950; }
+
+/* Metrics list */
+.metric-row {
+  display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(38,49,71,.5);
+}
+.metric-row:last-child { border-bottom: none; }
+.metric-label { font-size: 14px; color: var(--muted); font-weight: 600; }
+.metric-val { font-size: 16px; font-weight: 900; }
+
+/* Discrepancy indicator styles */
+.desc-text { font-size: 13px; margin-top: 6px; }
+.desc-text.success { color: var(--green); }
+.desc-text.error { color: var(--red); }
+
+/* Buttons */
+.btn-primary {
+  width: 100%; padding: 12px; background: linear-gradient(135deg, var(--gold), #d97706);
+  border: none; border-radius: 10px; font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700;
+  color: #000; cursor: pointer; transition: opacity .2s; outline: none; margin-top: 12px;
+}
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Tables */
+.custom-table {
+  width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.custom-table th {
+  background: var(--surface2); font-size: 13px; font-weight: 700; color: var(--muted);
+  text-align: right; padding: 14px; border-bottom: 1px solid var(--border);
+}
+.custom-table td {
+  font-size: 14px; padding: 14px; border-bottom: 1px solid rgba(38,49,71,.5);
+}
+
+/* Modals */
+.overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.75); backdrop-filter: blur(5px);
+  align-items: center; justify-content: center;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 28px; width: 440px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--gold); }
+.modal-close {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.form-group input {
+  width: 100%; background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-family: 'Cairo', sans-serif;
+  color: var(--text); outline: none;
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 24px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 999; transition: transform .3s;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: var(--green); color: var(--green); }
+.toast.error { border-color: var(--red); color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏪</div>
+    <div>
+      <div class="name">Cashier<span>System</span></div>
+      <div class="ver">v1.0.0</div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <div class="uname" id="userName">—</div>
+      <div class="urole" id="userRole">—</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">الرئيسية</div>
+    <button class="nav-item" onclick="navigate('dashboard.html')">
+      <span class="nav-icon">📊</span> الداشبورد
+    </button>
+
+    <div class="nav-section-title">المبيعات</div>
+    <button class="nav-item" onclick="navigate('pos.html')">
+      <span class="nav-icon">🛒</span> الكاشير (POS)
+    </button>
+    <button class="nav-item" onclick="navigate('orders.html')">
+      <span class="nav-icon">📝</span> سجل الفواتير
+    </button>
+    <button class="nav-item" onclick="navigate('tables.html')">
+      <span class="nav-icon">🪑</span> الطاولات
+    </button>
+    <button class="nav-item" onclick="navigate('delivery.html')">
+      <span class="nav-icon">🛵</span> الديليفري
+    </button>
+
+    <div class="nav-section-title">المخزون</div>
+    <button class="nav-item" onclick="navigate('inventory.html')">
+      <span class="nav-icon">📦</span> المخزن والمشتريات
+    </button>
+
+    <div class="nav-section-title">الحسابات</div>
+    <button class="nav-item active" onclick="navigate('accounts.html')">
+      <span class="nav-icon">💰</span> الحسابات اليومية
+    </button>
+    <button class="nav-item" onclick="navigate('expenses.html')">
+      <span class="nav-icon">💸</span> المصروفات
+    </button>
+
+    <div class="nav-section-title">الأشخاص</div>
+    <button class="nav-item" onclick="navigate('crm.html')">
+      <span class="nav-icon">👥</span> العملاء والموردين
+    </button>
+
+    <div class="nav-section-title">الإعدادات والأمان</div>
+    <button class="nav-item" onclick="navigate('settings.html')">
+      <span class="nav-icon">⚙️</span> الإعدادات والربط
+    </button>
+    <button class="nav-item" onclick="navigate('guard.html')">
+      <span class="nav-icon">🛡️</span> الرقابة والجارد
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="doLogout()">
+      🚪 تسجيل الخروج
+    </button>
+  </div>
+</aside>
+
+<!-- ============================================================
+     MAIN
+============================================================ -->
+<div class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <span class="topbar-title">💰 إدارة اليومية والدور والوردية</span>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topbarDate">—</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <div class="accounts-grid">
+      
+      <!-- active shift info -->
+      <div class="card-panel">
+        <div class="card-panel-h">
+          <span class="card-panel-title">🟢 الوردية الحالية المفتوحة</span>
+          <span style="font-size:12px; color:var(--green); font-weight:700;" id="shiftOpenTime">—</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+          <div class="card-panel" style="background:var(--surface2); padding:16px;">
+            <div style="font-size:12px; color:var(--muted)">رصيد افتتاح الصندوق (ص)</div>
+            <div style="font-weight:900; font-size:24px; color:var(--text);" id="openingBalanceText">0 ج</div>
+          </div>
+          <div class="card-panel" style="background:var(--surface2); padding:16px;">
+            <div style="font-size:12px; color:var(--muted)">رصيد المبيعات النقدية الحالية</div>
+            <div style="font-weight:900; font-size:24px; color:var(--gold);" id="totalCashSalesText">0 ج</div>
+          </div>
+        </div>
+
+        <div class="metric-row">
+          <span class="metric-label">المبيعات المتوقعة (كاش)</span>
+          <span class="metric-val" id="drawerExpectedText">0 ج</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">مبيعات بطاقات الائتمان (فيزا)</span>
+          <span class="metric-val" style="color:var(--blue);" id="totalCardText">0 ج</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">مبيعات التحويل الذكي (محافظ فون)</span>
+          <span class="metric-val" style="color:var(--purple);" id="totalTransferText">0 ج</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">المصروفات النثرية في الوردية الحالية</span>
+          <span class="metric-val" style="color:var(--red);" id="totalExpensesText">0 ج</span>
+        </div>
+        <div class="metric-row" style="border-top:1px solid var(--border); padding-top:14px; margin-top:8px;">
+          <span class="metric-label" style="font-size:16px; font-weight:800; color:var(--text);">الرصيد المفترض إجمالاً بالدرج</span>
+          <span class="metric-val" style="font-size:18px; font-weight:900; color:var(--green);" id="finalExpectedDrawerText">0 ج</span>
+        </div>
+        <!-- عمليات رقابة خاصة غير نقدية -->
+        <div style="border-top:1px dashed var(--border); padding-top:12px; margin-top:12px; text-align:right;">
+          <div style="font-size:11px; font-weight:700; color:var(--gold); margin-bottom:6px;">🛡️ رقابة مسحوبات الوردية وبدائل الدفع (لا تضاف للدرج):</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <div style="background:var(--surface2); padding:6px; border-radius:6px; text-align:center;">
+              <div style="font-size:10px; color:var(--muted)">أوفيسير 👔</div>
+              <div style="font-weight:700; font-size:12px; color:var(--text);" id="shiftOfficerText">0 ج</div>
+            </div>
+            <div style="background:var(--surface2); padding:6px; border-radius:6px; text-align:center;">
+              <div style="font-size:10px; color:var(--muted)">موظف CL 👥</div>
+              <div style="font-weight:700; font-size:12px; color:var(--text);" id="shiftClText">0 ج</div>
+            </div>
+            <div style="background:var(--surface2); padding:6px; border-radius:6px; text-align:center;">
+              <div style="font-size:10px; color:var(--muted)">ضيافة 🪷</div>
+              <div style="font-weight:700; font-size:12px; color:var(--text);" id="shiftHospitalityText">0 ج</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; margin-top:20px;">
+          <button class="btn-primary" id="btnOpenShift" onclick="openShiftModal()">➕ افتتاح الدرج والوردية</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg, var(--red), #dc2626); color:#fff;" id="btnCloseShift" onclick="closeShiftModal()" disabled>🚪 إغلاق الوردية والدرج</button>
+        </div>
+      </div>
+
+      <!-- quick report metrics -->
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="card-panel" style="flex:1;">
+          <span class="card-panel-title">📊 توزيع مبيعات اليوم</span>
+          <div style="margin-top:20px; display:flex; flex-direction:column; gap:14px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                <span>نقدي (كاش)</span>
+                <span id="cashPct">0%</span>
+              </div>
+              <div style="width:100%; height:8px; background:var(--surface2); border-radius:10px; overflow:hidden;">
+                <div style="height:100%; background:var(--gold); width:0%; transition:width 0.4s" id="cashBar"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                <span>بطاقات (فيزا)</span>
+                <span id="cardPct">0%</span>
+              </div>
+              <div style="width:100%; height:8px; background:var(--surface2); border-radius:10px; overflow:hidden;">
+                <div style="height:100%; background:var(--blue); width:0%; transition:width 0.4s" id="cardBar"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                <span>تحويل ذكي</span>
+                <span id="transferPct">0%</span>
+              </div>
+              <div style="width:100%; height:8px; background:var(--surface2); border-radius:10px; overflow:hidden;">
+                <div style="height:100%; background:var(--purple); width:0%; transition:width 0.4s" id="transferBar"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <span class="card-panel-title">📋 ملخص اليوم المالي</span>
+          <div style="margin-top:14px;" class="metric-row">
+            <span class="metric-label">مبيعات الفواتير</span>
+            <span class="metric-val" id="todayTotalInvoiceText">0 ج</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">عدد الطلبات</span>
+            <span class="metric-val" id="todayTotalCountText">0 فاتورة</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Shifts History Logs -->
+    <div class="card-panel">
+      <span class="card-panel-title">📜 أرشيف وسجلات إغلاق الوردية</span>
+      <div style="overflow-x:auto; margin-top:16px;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>المعرف</th>
+              <th>الأمين والكاشير</th>
+              <th>رصيد الافتتاح</th>
+              <th>المبيعات (كاش)</th>
+              <th>المتوقع الإجمالي</th>
+              <th>الفعلي المدخل بالدرج</th>
+              <th>العجز / الزيادة</th>
+              <th>التاريخ ووقت الإغلاق</th>
+            </tr>
+          </thead>
+          <tbody id="shiftsHistoryBody">
+            <!-- Dynamic past shifts history logs -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==========================================
+     MODALS
+     ========================================== -->
+
+<!-- Open Shift Modal -->
+<div class="overlay" id="openShiftOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">افتتاح صندوق الوردية الجديدة</span>
+      <button class="modal-close" onclick="closeModal('openShiftOverlay')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>أدخل رصيد الفتاحة النقدي (السلفة الافتتاحية بالدرج) *</label>
+      <input type="number" id="openingInput" value="300" min="0" placeholder="مثال: 500">
+    </div>
+    <button class="btn-primary" onclick="submitOpenShift()">ابدأ الوردية وافتح المبيعات 🚀</button>
+  </div>
+</div>
+
+<!-- Close Shift drawer calculator Modal -->
+<div class="overlay" id="closeShiftOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">إغلاق الوردية والدرج</span>
+      <button class="modal-close" onclick="closeModal('closeShiftOverlay')">✕</button>
+    </div>
+    <div class="form-group" style="background:var(--surface2); padding:12px; border-radius:8px; margin-bottom:14px;">
+      <div style="font-size:12px; color:var(--muted)">المبلغ المتوقع نقداً بالدرج</div>
+      <div style="font-weight:900; font-size:20px; color:var(--green);" id="closeExpectedText">0 ج</div>
+    </div>
+    <div class="form-group">
+      <label>أدخل المبلغ النقدي في الدرج (عد الدرج في يدك الآن) *</label>
+      <input type="number" id="actualDrawerInput" min="0" oninput="calculateDifference()">
+    </div>
+    <div id="differenceOutcome" class="desc-text" style="font-weight:700;"></div>
+    <button class="btn-primary" style="background:linear-gradient(135deg, var(--red), #dc2626); color:#fff; margin-top:20px;" onclick="submitCloseShift()">تأكيد العد وإقفال الصندوق</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// DB Wrapper helpers
+const DB = {
+  getUsers:   () => JSON.parse(localStorage.getItem('cs_users')   || '[]'),
+  getSession: () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession: () => localStorage.removeItem('cs_session'),
+  getOrders:  () => JSON.parse(localStorage.getItem('cs_orders')  || '[]'),
+  getExpenses:() => JSON.parse(localStorage.getItem('cs_expenses')|| '[]'),
+  getActiveShift: () => JSON.parse(localStorage.getItem('cs_active_shift') || 'null'),
+  saveActiveShift: (d) => localStorage.setItem('cs_active_shift', JSON.stringify(d)),
+  getShiftsLog: () => JSON.parse(localStorage.getItem('cs_shifts_log') || '[]'),
+  saveShiftsLog: (d) => localStorage.setItem('cs_shifts_log', JSON.stringify(d)),
+  getSales:   () => JSON.parse(localStorage.getItem('cs_sales')   || '[]'),
+};
+
+const session = DB.getSession();
+if (!session) { 
+  window.location.href = 'index.html'; 
+}
+
+function enforcePermissions() {
+  if (!session) return;
+  const role = session.role;
+  const page = window.location.pathname.split('/').pop() || 'accounts.html';
+
+  const FORBIDDEN_PAGES = {
+    cashier: ['inventory.html', 'expenses.html', 'crm.html', 'settings.html'],
+    manager: ['inventory.html', 'settings.html', 'hr.html', 'pos.html'],
+    accountant: ['pos.html', 'orders.html', 'tables.html', 'delivery.html', 'settings.html']
+  };
+
+  const SAFE_PAGES = {
+    cashier: 'pos.html',
+    manager: 'dashboard.html',
+    accountant: 'dashboard.html',
+    admin: 'dashboard.html'
+  };
+
+  if (FORBIDDEN_PAGES[role] && FORBIDDEN_PAGES[role].includes(page)) {
+    window.location.href = SAFE_PAGES[role] || 'index.html';
+    return;
+  }
+
+  const navItems = document.querySelectorAll('.sidebar-nav .nav-item, .sidebar-nav button.nav-item');
+  navItems.forEach(item => {
+    const clickAttr = item.getAttribute('onclick') || '';
+    if (FORBIDDEN_PAGES[role]) {
+      const isForbidden = FORBIDDEN_PAGES[role].some(p => clickAttr.includes(p));
+      if (isForbidden) {
+        item.style.display = 'none';
+      }
+    }
+  });
+
+  // Hide empty section titles
+  const sections = document.querySelectorAll('.sidebar-nav .nav-section-title');
+  sections.forEach(sec => {
+    let next = sec.nextElementSibling;
+    let hasVisibleItem = false;
+    while (next && !next.classList.contains('nav-section-title')) {
+      if (next.classList.contains('nav-item') && next.style.display !== 'none') {
+        hasVisibleItem = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    if (!hasVisibleItem) {
+      sec.style.display = 'none';
+    }
+  });
+}
+window.addEventListener('DOMContentLoaded', enforcePermissions);
+
+const ROLES = { admin: 'أدمن', cashier: 'كاشير', manager: 'مدير' };
+const ROLE_ICONS = { admin:'👑', cashier:'💰', manager:'📊' };
+
+if (session) {
+  document.getElementById('userName').textContent  = session.fullName || session.username;
+  document.getElementById('userRole').textContent  = ROLES[session.role] || session.role;
+  document.getElementById('userAvatar').textContent = ROLE_ICONS[session.role] || '👤';
+}
+
+function updateDate() {
+  const now = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('topbarDate').textContent = now.toLocaleDateString('ar-EG', opts);
+}
+updateDate();
+
+// Initialize active page state
+function init() {
+  renderActiveShiftStats();
+  renderHistoryShifts();
+}
+
+function renderActiveShiftStats() {
+  const activeShift = DB.getActiveShift();
+  const orders = DB.getOrders();
+  const expenses = DB.getExpenses();
+
+  if (!activeShift) {
+    // Drawer/shift is closed
+    document.getElementById('shiftOpenTime').textContent = 'الدرج مغلق الآن 🔴';
+    document.getElementById('btnOpenShift').disabled = false;
+    document.getElementById('btnCloseShift').disabled = true;
+
+    document.getElementById('openingBalanceText').textContent = '0 ج';
+    document.getElementById('totalCashSalesText').textContent = '0 ج';
+    document.getElementById('drawerExpectedText').textContent = '0 ج';
+    document.getElementById('totalCardText').textContent = '0 ج';
+    document.getElementById('totalTransferText').textContent = '0 ج';
+    document.getElementById('totalExpensesText').textContent = '0 ج';
+    document.getElementById('finalExpectedDrawerText').textContent = '0 ج';
+    document.getElementById('shiftOfficerText').textContent = '0 ج';
+    document.getElementById('shiftClText').textContent = '0 ج';
+    document.getElementById('shiftHospitalityText').textContent = '0 ج';
+    return;
+  }
+
+  // Active shift exists
+  document.getElementById('shiftOpenTime').textContent = `تاريخ البدء: ${new Date(activeShift.openedAt).toLocaleString('ar-EG')}`;
+  document.getElementById('btnOpenShift').disabled = true;
+  document.getElementById('btnCloseShift').disabled = false;
+
+  const opening = activeShift.openingBalance;
+  document.getElementById('openingBalanceText').textContent = opening.toLocaleString('ar-EG') + ' ج';
+
+  // Aggregate orders placed SINCE openedAt
+  const shiftOrders = orders.filter(o => new Date(o.createdAt) >= new Date(activeShift.openedAt));
+  
+  // Aggregate expenses SINCE openedAt
+  const shiftExpenses = expenses.filter(e => new Date(e.createdAt) >= new Date(activeShift.openedAt));
+  const totalExpenses = shiftExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+
+  // Aggregate by payMethod
+  const cashSales = shiftOrders.filter(o => o.payMethod === 'cash').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  const cardSales = shiftOrders.filter(o => o.payMethod === 'card').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  const transferSales = shiftOrders.filter(o => o.payMethod === 'transfer').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+
+  const officerSales = shiftOrders.filter(o => o.payMethod === 'officer').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  const clSales      = shiftOrders.filter(o => o.payMethod === 'cl').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  const hospitalitySales = shiftOrders.filter(o => o.payMethod === 'hospitality').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+
+  const expectedDrawerCash = opening + cashSales - totalExpenses;
+
+  document.getElementById('totalCashSalesText').textContent = cashSales.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('drawerExpectedText').textContent = (opening + cashSales).toLocaleString('ar-EG') + ' ج';
+  document.getElementById('totalCardText').textContent = cardSales.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('totalTransferText').textContent = transferSales.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('totalExpensesText').textContent = totalExpenses.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('finalExpectedDrawerText').textContent = expectedDrawerCash.toLocaleString('ar-EG') + ' ج';
+  
+  document.getElementById('shiftOfficerText').textContent = officerSales.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('shiftClText').textContent = clSales.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('shiftHospitalityText').textContent = hospitalitySales.toLocaleString('ar-EG') + ' ج';
+
+  // Overall today aggregated stats
+  const totalShiftInvoiceSales = shiftOrders.reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  document.getElementById('todayTotalInvoiceText').textContent = totalShiftInvoiceSales.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('todayTotalCountText').textContent = shiftOrders.length + ' فاتورة';
+
+  // Chart Percentages
+  const salesSum = cashSales + cardSales + transferSales || 1;
+  const cPct = Math.round((cashSales / salesSum) * 100);
+  const vPct = Math.round((cardSales / salesSum) * 100);
+  const tPct = Math.round((transferSales / salesSum) * 100);
+
+  document.getElementById('cashPct').textContent = cPct + '%';
+  document.getElementById('cashBar').style.width = cPct + '%';
+  document.getElementById('cardPct').textContent = vPct + '%';
+  document.getElementById('cardBar').style.width = vPct + '%';
+  document.getElementById('transferPct').textContent = tPct + '%';
+  document.getElementById('transferBar').style.width = tPct + '%';
+}
+
+function renderHistoryShifts() {
+  const shifts = DB.getShiftsLog();
+  const body = document.getElementById('shiftsHistoryBody');
+
+  if (shifts.length === 0) {
+    body.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:24px;">لا توجد سجلات ورديات مغلقة سابقة</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = shifts.reverse().map(s => {
+    let diffLabel = '<span style="color:var(--green); font-weight:700;">متطابق 🎯</span>';
+    if (s.difference < 0) {
+      diffLabel = `<span style="color:var(--red); font-weight:700;">عجز: ${s.difference} ج ⚠️</span>`;
+    } else if (s.difference > 0) {
+      diffLabel = `<span style="color:var(--gold); font-weight:700;">زيادة: +${s.difference} ج 📈</span>`;
+    }
+
+    return `
+      <tr>
+        <td style="color:var(--muted); font-size:12px;">#${s.id}</td>
+        <td style="font-weight:700;">👤 ${s.cashierName}</td>
+        <td>${s.openingBalance} ج</td>
+        <td>${s.cashSales} ج</td>
+        <td>${s.expectedTotal} ج</td>
+        <td style="font-weight:900; color:var(--gold);">${s.actualDrawer} ج</td>
+        <td>${diffLabel}</td>
+        <td style="font-size:12px; color:var(--muted);">${s.closedAt}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Open Shift
+function openShiftModal() { openModal('openShiftOverlay'); }
+
+function submitOpenShift() {
+  const opening = parseFloat(document.getElementById('openingInput').value) || 0;
+  
+  const activeShift = {
+    openedAt: new Date().toISOString(),
+    openingBalance: opening,
+    cashierName: session.fullName || session.username,
+  };
+
+  DB.saveActiveShift(activeShift);
+  closeModal('openShiftOverlay');
+  showToast('تم فتح الوردية وتهيئة الخزينة بنجاح! 🟢');
+  renderActiveShiftStats();
+}
+
+// Close Shift
+function closeShiftModal() {
+  const activeShift = DB.getActiveShift();
+  const orders = DB.getOrders();
+  const expenses = DB.getExpenses();
+
+  const opening = activeShift.openingBalance;
+  const shiftOrders = orders.filter(o => new Date(o.createdAt) >= new Date(activeShift.openedAt));
+  const shiftExpenses = expenses.filter(e => new Date(e.createdAt) >= new Date(activeShift.openedAt));
+  
+  const totalExpenses = shiftExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+  const cashSales = shiftOrders.filter(o => o.payMethod === 'cash').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  const expectedValueCash = opening + cashSales - totalExpenses;
+
+  document.getElementById('closeExpectedText').textContent = expectedValueCash.toLocaleString('ar-EG') + ' ج';
+  document.getElementById('actualDrawerInput').value = expectedValueCash;
+  
+  calculateDifference();
+  openModal('closeShiftOverlay');
+}
+
+function calculateDifference() {
+  const activeShift = DB.getActiveShift();
+  const orders = DB.getOrders();
+  const expenses = DB.getExpenses();
+
+  const opening = activeShift.openingBalance;
+  const shiftOrders = orders.filter(o => new Date(o.createdAt) >= new Date(activeShift.openedAt));
+  const shiftExpenses = expenses.filter(e => new Date(e.createdAt) >= new Date(activeShift.openedAt));
+  
+  const totalExpenses = shiftExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+  const cashSales = shiftOrders.filter(o => o.payMethod === 'cash').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  const expectedValueCash = opening + cashSales - totalExpenses;
+
+  const actual = parseFloat(document.getElementById('actualDrawerInput').value) || 0;
+  const diff = actual - expectedValueCash;
+
+  const outcomeEl = document.getElementById('differenceOutcome');
+  if (diff === 0) {
+    outcomeEl.textContent = 'الدرج متطابق تماماً 🎯';
+    outcomeEl.className = 'desc-text success';
+  } else if (diff < 0) {
+    outcomeEl.textContent = `عجز في العهدة والدرج بقيمة: ${diff} ج 🔴`;
+    outcomeEl.className = 'desc-text error';
+  } else {
+    outcomeEl.textContent = `زيادة إيجابية بالخزنة بقيمة: +${diff} ج 🟢`;
+    outcomeEl.className = 'desc-text success';
+  }
+}
+
+function submitCloseShift() {
+  const activeShift = DB.getActiveShift();
+  if (!activeShift) return;
+
+  const orders = DB.getOrders();
+  const expenses = DB.getExpenses();
+
+  const opening = activeShift.openingBalance;
+  const shiftOrders = orders.filter(o => new Date(o.createdAt) >= new Date(activeShift.openedAt));
+  const shiftExpenses = expenses.filter(e => new Date(e.createdAt) >= new Date(activeShift.openedAt));
+  
+  const totalExpenses = shiftExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+  const cashSales = shiftOrders.filter(o => o.payMethod === 'cash').reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+  const expectedValueCash = opening + cashSales - totalExpenses;
+
+  const actual = parseFloat(document.getElementById('actualDrawerInput').value) || 0;
+  const diff = actual - expectedValueCash;
+
+  const log = DB.getShiftsLog();
+  const closedShiftLog = {
+    id: log.length + 1,
+    openedAt: activeShift.openedAt,
+    closedAt: new Date().toLocaleString('ar-EG'),
+    openingBalance: opening,
+    cashSales: cashSales,
+    expectedTotal: expectedValueCash,
+    actualDrawer: actual,
+    difference: diff,
+    cashierName: activeShift.cashierName
+  };
+
+  log.push(closedShiftLog);
+  DB.saveShiftsLog(log);
+
+  // Clear active shift!
+  localStorage.removeItem('cs_active_shift');
+
+  closeModal('closeShiftOverlay');
+  showToast('تم إغلاق الوردية وترحيل الحسابات 📋 Lock out!');
+  renderActiveShiftStats();
+  renderHistoryShifts();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Toast utils
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2500);
+}
+
+function navigate(page) {
+  sessionStorage.setItem('intentional_nav', '1');
+  window.location.href = page;
+}
+
+function doLogout() {
+  if (confirm('هتسجل الخروج؟')) {
+    DB.clearSession();
+    window.location.href = 'index.html';
+  }
+}
+
+// Run initial
+init();
+</script>
+</body>
+</html>

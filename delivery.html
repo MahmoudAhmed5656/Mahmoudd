@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — إدارة أسطول وتوصيل الطلبيات</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg:        #09090b;
+  --surface:   #121214;
+  --surface2:  #18181b;
+  --border:    #222225;
+  --gold:      #ecd599;
+  --gold-dim:  #cca864;
+  --green:     #34d399;
+  --red:       #f87171;
+  --blue:      #a5f3fc;
+  --purple:    #e9d5ff;
+  --text:      #f4f4f5;
+  --muted:     #71717a;
+  --radius:    12px;
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  z-index: 50;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sidebar-logo .icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(245,158,11,.25);
+}
+.sidebar-logo .name { font-size: 15px; font-weight: 900; line-height: 1.2; }
+.sidebar-logo .name span { color: var(--gold); }
+.sidebar-logo .ver { font-size: 10px; color: var(--muted); }
+
+.sidebar-user {
+  padding: 14px 16px; margin: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--purple), #6d28d9);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.user-info .uname { font-size: 13px; font-weight: 700; }
+.user-info .urole {
+  font-size: 11px; color: var(--gold); background: rgba(245,158,11,.1);
+  padding: 1px 8px; border-radius: 20px; display: inline-block; margin-top: 2px;
+}
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-section-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  cursor: pointer; transition: background .15s, color .15s;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  position: relative; text-decoration: none; border: none; background: none;
+  width: 100%; text-align: right; font-family: 'Inter', 'Cairo', sans-serif;
+}
+.nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active {
+  background: rgba(236, 213, 153, 0.04) !important; color: var(--gold) !important;
+  border-right: 3px solid var(--gold) !important;
+  border-radius: 6px;
+}
+.nav-item.active::before {
+  display: none !important;
+}
+
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.btn-logout {
+  width: 100%; padding: 10px; background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.2); border-radius: 10px;
+  color: #fca5a5; font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-logout:hover { background: rgba(239,68,68,.2); }
+
+/* ============================================================
+   MAIN
+============================================================ */
+.main {
+  flex: 1;
+  margin-right: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* topbar */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 28px; height: 64px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 40;
+}
+.topbar-title { font-size: 18px; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+
+.topbar-date {
+  font-size: 13px; color: var(--muted); background: var(--surface2);
+  padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border);
+}
+
+/* ============================================================
+   CONTENT
+============================================================ */
+.content { padding: 28px; flex: 1; display: flex; flex-direction: column; gap: 24px; }
+
+/* Dashboard of deliveries */
+.delivery-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+}
+
+.card-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.card-panel-title { font-size: 16px; font-weight: 850; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+/* List rows of orders */
+.order-delivery-item {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px; display: flex; justify-content: space-between; align-items: center;
+}
+
+.order-meta-title { font-weight: 900; font-size: 15px; }
+.order-meta-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.pill-status {
+  font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 20px; display: inline-block;
+}
+.pill-status.waiting { background: rgba(245,158,11,.15); color: var(--gold); }
+.pill-status.road { background: rgba(59,130,246,.15); color: var(--blue); }
+.pill-status.done { background: rgba(16,185,129,.15); color: var(--green); }
+
+.btn-action-small {
+  background: var(--surface); border: 1px solid var(--border); padding: 5px 12px;
+  border-radius: 6px; font-family: 'Cairo', sans-serif; font-size: 12px; font-weight: 700;
+  color: var(--text); cursor: pointer; transition: all .15s; outline: none;
+}
+.btn-action-small:hover { border-color: var(--gold); color: var(--gold); }
+
+/* Modals */
+.overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.75); backdrop-filter: blur(5px);
+  align-items: center; justify-content: center;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 28px; width: 440px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--gold); }
+.modal-close {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.form-group select, .form-group input {
+  width: 100%; background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-family: 'Cairo', sans-serif;
+  color: var(--text); outline: none;
+}
+
+.btn-primary {
+  width: 100%; padding: 12px; background: linear-gradient(135deg, var(--gold), #d97706);
+  border: none; border-radius: 10px; font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700;
+  color: #000; cursor: pointer; transition: opacity .2s; outline: none; margin-top: 12px;
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 24px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 999; transition: transform .3s;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏪</div>
+    <div>
+      <div class="name">Cashier<span>System</span></div>
+      <div class="ver">v1.0.0</div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <div class="uname" id="userName">—</div>
+      <div class="urole" id="userRole">—</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">الرئيسية</div>
+    <button class="nav-item" onclick="navigate('dashboard.html')">
+      <span class="nav-icon">📊</span> الداشبورد
+    </button>
+
+    <div class="nav-section-title">المبيعات</div>
+    <button class="nav-item" onclick="navigate('pos.html')">
+      <span class="nav-icon">🛒</span> الكاشير (POS)
+    </button>
+    <button class="nav-item" onclick="navigate('orders.html')">
+      <span class="nav-icon">📝</span> سجل الفواتير
+    </button>
+    <button class="nav-item" onclick="navigate('tables.html')">
+      <span class="nav-icon">🪑</span> الطاولات
+    </button>
+    <button class="nav-item active" onclick="navigate('delivery.html')">
+      <span class="nav-icon">🛵</span> الديليفري
+    </button>
+
+    <div class="nav-section-title">المخزون</div>
+    <button class="nav-item" onclick="navigate('inventory.html')">
+      <span class="nav-icon">📦</span> المخزن والمشتريات
+    </button>
+
+    <div class="nav-section-title">الحسابات</div>
+    <button class="nav-item" onclick="navigate('accounts.html')">
+      <span class="nav-icon">💰</span> الحسابات اليومية
+    </button>
+    <button class="nav-item" onclick="navigate('expenses.html')">
+      <span class="nav-icon">💸</span> المصروفات
+    </button>
+
+    <div class="nav-section-title">الأشخاص</div>
+    <button class="nav-item" onclick="navigate('crm.html')">
+      <span class="nav-icon">👥</span> العملاء والموردين
+    </button>
+
+    <div class="nav-section-title">الإعدادات والأمان</div>
+    <button class="nav-item" onclick="navigate('settings.html')">
+      <span class="nav-icon">⚙️</span> الإعدادات والربط
+    </button>
+    <button class="nav-item" onclick="navigate('guard.html')">
+      <span class="nav-icon">🛡️</span> الرقابة والجارد
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="doLogout()">
+      🚪 تسجيل الخروج
+    </button>
+  </div>
+</aside>
+
+<!-- ============================================================
+     MAIN
+============================================================ -->
+<div class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <span class="topbar-title">🛵 رصد وتوصيل شحنات وطلبات الديليفري</span>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topbarDate">—</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    
+    <div class="delivery-grid">
+      
+      <!-- Panel 1: Pending pickup / assigning delivery status -->
+      <div class="card-panel">
+        <span class="card-panel-title">⏳ طلبيات تنتظر التعيين والتحرك</span>
+        <div style="display:flex; flex-direction:column; gap:12px;" id="pendingDeliveriesContainer">
+          <!-- Dynamic delivery waiting items -->
+        </div>
+      </div>
+
+      <!-- Panel 2: Currently on Route / Transmission status -->
+      <div class="card-panel">
+        <span class="card-panel-title">🏍️ طلبيات جارية على الطريق للتسليم</span>
+        <div style="display:flex; flex-direction:column; gap:12px;" id="activeDeliveriesContainer">
+          <!-- Dynamic active deliveries on road -->
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- ==========================================
+     MODALS
+     ========================================== -->
+
+<!-- Assign captain modal -->
+<div class="overlay" id="assignCapModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">إخراج وتعيين كابتن توصيل للأوردر</span>
+      <button class="modal-close" onclick="closeModal('assignCapModal')">✕</button>
+    </div>
+    <input type="hidden" id="assignOrderId">
+    
+    <div class="form-group" style="background:var(--surface2); padding:12px; border-radius:8px; margin-bottom:14px;">
+      <div style="font-size:11px; color:var(--muted)">الأوردر رقم</div>
+      <div style="font-weight:900; font-size:16px;" id="assignOrderMeta">#0.0</div>
+    </div>
+
+    <div class="form-group">
+      <label>اختر الكابتن المتاح للتوصيل *</label>
+      <select id="capSelectBox">
+         <!-- Options from CRM captains -->
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>عنوان العميل المسجل بدقة للتوصيل</label>
+      <input type="text" id="custDeliverAddress" value="المجاورة 4 - عمارة 12 الدور الثالث">
+    </div>
+
+    <button class="btn-primary" onclick="submitAssignCaptain()">تثبيت الكابتن وإرسال الأوردر 🛵</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// DB helpers
+const DB = {
+  getUsers:   () => JSON.parse(localStorage.getItem('cs_users')   || '[]'),
+  getSession: () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession: () => localStorage.removeItem('cs_session'),
+  getOrders:  () => JSON.parse(localStorage.getItem('cs_orders')  || '[]'),
+  saveOrders: (d) => localStorage.setItem('cs_orders', JSON.stringify(d)),
+  getCaptains:() => JSON.parse(localStorage.getItem('cs_captains') || '[]'),
+};
+
+const session = DB.getSession();
+if (!session) { window.location.href = 'index.html'; }
+
+function enforcePermissions() {
+  if (!session) return;
+  const role = session.role;
+  const page = window.location.pathname.split('/').pop() || 'delivery.html';
+
+  const FORBIDDEN_PAGES = {
+    cashier: ['inventory.html', 'expenses.html', 'crm.html', 'settings.html'],
+    manager: ['inventory.html', 'settings.html', 'hr.html', 'pos.html'],
+    accountant: ['pos.html', 'orders.html', 'tables.html', 'delivery.html', 'settings.html']
+  };
+
+  const SAFE_PAGES = {
+    cashier: 'pos.html',
+    manager: 'dashboard.html',
+    accountant: 'dashboard.html',
+    admin: 'dashboard.html'
+  };
+
+  if (FORBIDDEN_PAGES[role] && FORBIDDEN_PAGES[role].includes(page)) {
+    window.location.href = SAFE_PAGES[role] || 'index.html';
+    return;
+  }
+
+  const navItems = document.querySelectorAll('.sidebar-nav .nav-item, .sidebar-nav button.nav-item');
+  navItems.forEach(item => {
+    const clickAttr = item.getAttribute('onclick') || '';
+    if (FORBIDDEN_PAGES[role]) {
+      const isForbidden = FORBIDDEN_PAGES[role].some(p => clickAttr.includes(p));
+      if (isForbidden) {
+        item.style.display = 'none';
+      }
+    }
+  });
+
+  // Hide empty section titles
+  const sections = document.querySelectorAll('.sidebar-nav .nav-section-title');
+  sections.forEach(sec => {
+    let next = sec.nextElementSibling;
+    let hasVisibleItem = false;
+    while (next && !next.classList.contains('nav-section-title')) {
+      if (next.classList.contains('nav-item') && next.style.display !== 'none') {
+        hasVisibleItem = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    if (!hasVisibleItem) {
+      sec.style.display = 'none';
+    }
+  });
+}
+window.addEventListener('DOMContentLoaded', enforcePermissions);
+
+const ROLES = { admin: 'أدمن', cashier: 'كاشير', manager: 'مدير' };
+const ROLE_ICONS = { admin:'👑', cashier:'💰', manager:'📊' };
+
+if (session) {
+  document.getElementById('userName').textContent  = session.fullName || session.username;
+  document.getElementById('userRole').textContent  = ROLES[session.role] || session.role;
+  document.getElementById('userAvatar').textContent = ROLE_ICONS[session.role] || '👤';
+}
+
+function updateDate() {
+  const now = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('topbarDate').textContent = now.toLocaleDateString('ar-EG', opts);
+}
+updateDate();
+
+// Initialize custom initial demo orders list if empty
+function seedInitial() {
+  // تفعيل ببيانات فارغة ونظيفة لمنع إقحام داتا فيك
+}
+seedInitial();
+
+function renderDeliveries() {
+  const orders = DB.getOrders();
+  const pendingContainer = document.getElementById('pendingDeliveriesContainer');
+  const activeContainer = document.getElementById('activeDeliveriesContainer');
+
+  const deliveryOrders = orders.filter(o => o.type === 'delivery');
+  
+  const pendings = deliveryOrders.filter(o => o.dStatus === 'pending');
+  const actives  = deliveryOrders.filter(o => o.dStatus === 'road');
+
+  // Load Pendings
+  if (pendings.length === 0) {
+    pendingContainer.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px; font-size:13px;">لا يوجد طلبيات انتظار ديليفري حالياً</div>`;
+  } else {
+    pendingContainer.innerHTML = pendings.map(o => `
+      <div class="order-delivery-item">
+        <div>
+          <div class="order-meta-title">📦 أوردر رقم ${o.id}</div>
+          <div class="order-meta-sub">القيمة: ${o.total} ج — العنوان: ${o.dAddr || 'كاشير المحل'}</div>
+          <div style="margin-top:5px;"><span class="pill-status waiting">إنتظار كابتن ⏳</span></div>
+        </div>
+        <button class="btn-action-small" onclick="openAssignModal('${o.id}')">🛵 تعيين وتحريك</button>
+      </div>
+    `).join('');
+  }
+
+  // Load Actives
+  if (actives.length === 0) {
+    activeContainer.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px; font-size:13px;">لا يوجد طلبيات قيد التجهيز على الطريق حالياً</div>`;
+  } else {
+    activeContainer.innerHTML = actives.map(o => `
+      <div class="order-delivery-item">
+        <div>
+          <div class="order-meta-title">🏍️ أوردر رقم ${o.id}</div>
+          <div class="order-meta-sub">الكابتن: <span style="font-weight:700; color:var(--gold);">${o.dCapName}</span></div>
+          <div class="order-meta-sub"> العنوان: ${o.dAddr}</div>
+          <div style="margin-top:5px;"><span class="pill-status road">على الطريق للتسليم 🏍️</span></div>
+        </div>
+        <button class="btn-action-small" style="background:var(--green); color:#000;" onclick="settleDeliveryOrder('${o.id}')">✅ تم التوصيل والسداد</button>
+      </div>
+    `).join('');
+  }
+}
+
+function openAssignModal(orderId) {
+  const o = DB.getOrders().find(item => String(item.id) === String(orderId));
+  if (!o) return;
+
+  document.getElementById('assignOrderId').value = orderId;
+  document.getElementById('assignOrderMeta').textContent = `رقم #${orderId} — بقيمة ${o.total} ج`;
+  document.getElementById('custDeliverAddress').value = o.dAddr || 'الحي الرابع، العاشر من رمضان';
+
+  // Load captains options from both CRM captains and official Employees (cs_staff)
+  const caps = DB.getCaptains() || [];
+  const staff = JSON.parse(localStorage.getItem('cs_staff') || '[]');
+  const select = document.getElementById('capSelectBox');
+
+  const riders = [];
+  caps.forEach(c => riders.push({ name: c.name, desc: c.vehicle || 'سائق مستقل' }));
+  staff.forEach(s => {
+    if (s.role && (s.role.includes('دليفري') || s.role.includes('توصيل') || s.role.includes('طيار'))) {
+      riders.push({ name: s.name, desc: s.role });
+    }
+  });
+
+  if (riders.length === 0) {
+    select.innerHTML = `<option value="سيد دليفري فردي">سيد الدليفري المستقل</option>`;
+  } else {
+    // Unique list of names
+    const seen = new Set();
+    const uniqueRiders = [];
+    riders.forEach(r => {
+      if (!seen.has(r.name)) {
+        seen.add(r.name);
+        uniqueRiders.push(r);
+      }
+    });
+    select.innerHTML = uniqueRiders.map(c => `<option value="${c.name}">${c.name} (${c.desc})</option>`).join('');
+  }
+
+  openModal('assignCapModal');
+}
+
+function submitAssignCaptain() {
+  const id = document.getElementById('assignOrderId').value;
+  const cap = document.getElementById('capSelectBox').value;
+  const addr = document.getElementById('custDeliverAddress').value.trim();
+
+  const orders = DB.getOrders();
+  const idx = orders.findIndex(o => String(o.id) === String(id));
+  if (idx >= 0) {
+    orders[idx].dStatus = 'road';
+    orders[idx].dCapName = cap;
+    orders[idx].dAddr = addr;
+    DB.saveOrders(orders);
+    
+    closeModal('assignCapModal');
+    showToast('تم إلحاق الكابتن بالأوردر وخرج الآن للتسليم! 🏍️💨');
+    renderDeliveries();
+  }
+}
+
+function settleDeliveryOrder(id) {
+  const orders = DB.getOrders();
+  const idx = orders.findIndex(o => String(o.id) === String(id));
+  if (idx >= 0) {
+    orders[idx].dStatus = 'done';
+    DB.saveOrders(orders);
+    showToast('تم السداد، والتحصيل والترحيل بنجاح لمجموع الخزانة اليومية! ✅');
+    renderDeliveries();
+  }
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  if (type === 'error') t.style.borderColor = 'var(--red)';
+  else t.style.borderColor = 'var(--green)';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2500);
+}
+
+function navigate(page) {
+  sessionStorage.setItem('intentional_nav', '1');
+  window.location.href = page;
+}
+
+function doLogout() {
+  if (confirm('هتسجل الخروج؟')) {
+    DB.clearSession();
+    window.location.href = 'index.html';
+  }
+}
+
+// Initial rendering of Deliveries grid dashboard
+renderDeliveries();
+</script>
+</body>
+</html>

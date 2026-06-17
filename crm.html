@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — إدارة جهات الاتصال والأشخاص</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg:        #09090b;
+  --surface:   #121214;
+  --surface2:  #18181b;
+  --border:    #222225;
+  --gold:      #ecd599;
+  --gold-dim:  #cca864;
+  --green:     #34d399;
+  --red:       #f87171;
+  --blue:      #a5f3fc;
+  --purple:    #e9d5ff;
+  --text:      #f4f4f5;
+  --muted:     #71717a;
+  --radius:    12px;
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  z-index: 50;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sidebar-logo .icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(245,158,11,.25);
+}
+.sidebar-logo .name { font-size: 15px; font-weight: 900; line-height: 1.2; }
+.sidebar-logo .name span { color: var(--gold); }
+.sidebar-logo .ver { font-size: 10px; color: var(--muted); }
+
+.sidebar-user {
+  padding: 14px 16px; margin: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--purple), #6d28d9);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.user-info .uname { font-size: 13px; font-weight: 700; }
+.user-info .urole {
+  font-size: 11px; color: var(--gold); background: rgba(245,158,11,.1);
+  padding: 1px 8px; border-radius: 20px; display: inline-block; margin-top: 2px;
+}
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-section-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  cursor: pointer; transition: background .15s, color .15s;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  position: relative; text-decoration: none; border: none; background: none;
+  width: 100%; text-align: right; font-family: 'Inter', 'Cairo', sans-serif;
+}
+.nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active {
+  background: rgba(236, 213, 153, 0.04) !important; color: var(--gold) !important;
+  border-right: 3px solid var(--gold) !important;
+  border-radius: 6px;
+}
+.nav-item.active::before {
+  display: none !important;
+}
+
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.btn-logout {
+  width: 100%; padding: 10px; background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.2); border-radius: 10px;
+  color: #fca5a5; font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-logout:hover { background: rgba(239,68,68,.2); }
+
+/* ============================================================
+   MAIN
+============================================================ */
+.main {
+  flex: 1;
+  margin-right: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* topbar */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 28px; height: 64px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 40;
+}
+.topbar-title { font-size: 18px; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+
+.topbar-date {
+  font-size: 13px; color: var(--muted); background: var(--surface2);
+  padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border);
+}
+
+/* ============================================================
+   CONTENT
+============================================================ */
+.content { padding: 28px; flex: 1; display: flex; flex-direction: column; gap: 24px; }
+
+/* Tabs Selector */
+.tabs-header {
+  display: flex; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px;
+}
+.tab-btn {
+  padding: 10px 24px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); font-family: 'Cairo', sans-serif;
+  font-size: 14px; font-weight: 700; cursor: pointer; transition: all .2s;
+}
+.tab-btn.active {
+  background: rgba(245,158,11,.1); border-color: var(--gold); color: var(--gold);
+}
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* Control headers */
+.pane-action-bar {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 16px;
+}
+.search-input-box {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 16px; width: 300px; color: var(--text); font-family: 'Cairo', sans-serif; outline: none;
+}
+.search-input-box:focus { border-color: var(--gold); }
+
+.btn-add {
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border: none; border-radius: 8px; padding: 10px 20px; color: #000;
+  font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: transform .15s;
+}
+.btn-add:hover { transform: translateY(-1px); }
+
+/* Table common styling */
+.custom-table {
+  width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.custom-table th {
+  background: var(--surface2); font-size: 13px; font-weight: 700; color: var(--muted);
+  text-align: right; padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.custom-table td {
+  font-size: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(38,49,71,.5); vertical-align: middle;
+}
+.custom-table tr:last-child td { border-bottom: none; }
+.custom-table tr:hover td { background: rgba(255,255,255,.01); }
+
+/* Modals */
+.overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.75); backdrop-filter: blur(5px);
+  align-items: center; justify-content: center;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 28px; width: 440px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+  animation: modalIn .19s ease;
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: scale(1); } }
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--gold); }
+.modal-close {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-family: 'Cairo', sans-serif;
+  color: var(--text); outline: none; transition: border-color .15s;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 24px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 999; transition: transform .3s;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: var(--green); color: var(--green); }
+.toast.error { border-color: var(--red); color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏪</div>
+    <div>
+      <div class="name">Cashier<span>System</span></div>
+      <div class="ver">v1.0.0</div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <div class="uname" id="userName">—</div>
+      <div class="urole" id="userRole">—</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">الرئيسية</div>
+    <button class="nav-item" onclick="navigate('dashboard.html')">
+      <span class="nav-icon">📊</span> الداشبورد
+    </button>
+
+    <div class="nav-section-title">المبيعات</div>
+    <button class="nav-item" onclick="navigate('pos.html')">
+      <span class="nav-icon">🛒</span> الكاشير (POS)
+    </button>
+    <button class="nav-item" onclick="navigate('orders.html')">
+      <span class="nav-icon">📝</span> سجل الفواتير
+    </button>
+    <button class="nav-item" onclick="navigate('tables.html')">
+      <span class="nav-icon">🪑</span> الطاولات
+    </button>
+    <button class="nav-item" onclick="navigate('delivery.html')">
+      <span class="nav-icon">🛵</span> الديليفري
+    </button>
+
+    <div class="nav-section-title">المخزون</div>
+    <button class="nav-item" onclick="navigate('inventory.html')">
+      <span class="nav-icon">📦</span> المخزن والمشتريات
+    </button>
+
+    <div class="nav-section-title">الحسابات</div>
+    <button class="nav-item" onclick="navigate('accounts.html')">
+      <span class="nav-icon">💰</span> الحسابات اليومية
+    </button>
+    <button class="nav-item" onclick="navigate('expenses.html')">
+      <span class="nav-icon">💸</span> المصروفات
+    </button>
+
+    <div class="nav-section-title">الأشخاص</div>
+    <button class="nav-item active" onclick="navigate('crm.html')">
+      <span class="nav-icon">👥</span> العملاء والموردين
+    </button>
+
+    <div class="nav-section-title">الإعدادات والأمان</div>
+    <button class="nav-item" onclick="navigate('settings.html')">
+      <span class="nav-icon">⚙️</span> الإعدادات والربط
+    </button>
+    <button class="nav-item" onclick="navigate('guard.html')">
+      <span class="nav-icon">🛡️</span> الرقابة والجارد
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="doLogout()">
+      🚪 تسجيل الخروج
+    </button>
+  </div>
+</aside>
+
+<!-- ============================================================
+     MAIN
+============================================================ -->
+<div class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <span class="topbar-title">👥 إدارة جهات الاتصال والأشخاص</span>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topbarDate">—</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <div class="tabs-header">
+      <button class="tab-btn active" id="tab-cust" onclick="switchTab('cust')">👥 العملاء الأوفياء</button>
+      <button class="tab-btn" id="tab-supp" onclick="switchTab('supp')">🏭 الموردين والتوريدات</button>
+      <button class="tab-btn" id="tab-caps" onclick="switchTab('caps')">🛵 كباتن التوصيل (الديليفري)</button>
+    </div>
+
+    <!-- ==========================================
+         TAB 1: CUSTOMERS
+         ========================================== -->
+    <div class="tab-pane active" id="pane-cust">
+      <div class="pane-action-bar">
+        <input type="text" class="search-input-box" id="searchCustInp" placeholder="ابحث باسم العميل أو الموبايل..." oninput="filterCust()">
+        <button class="btn-add" onclick="openAddCust()">➕ تسجيل عميل جديد</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>رقم العميل</th>
+              <th>الاسم الكامل</th>
+              <th>الموبايل وهاتف الاتصال</th>
+              <th>العنوان الافتراضي</th>
+              <th>الطلبات السابقة</th>
+              <th>نقاط الولاء والخصم</th>
+              <th>التحكم</th>
+            </tr>
+          </thead>
+          <tbody id="custTableBody">
+            <!-- Dynamic customers -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         TAB 2: SUPPLIERS
+         ========================================== -->
+    <div class="tab-pane" id="pane-supp">
+      <div class="pane-action-bar">
+        <input type="text" class="search-input-box" id="searchSuppInp" placeholder="ابحث باسم المورد..." oninput="filterSupp()">
+        <button class="btn-add" onclick="openAddSupp()">🏢 تسجيل مورد جديد</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>المعرف</th>
+              <th>الشركة والمورد</th>
+              <th>تخصص التوريد</th>
+              <th>الهاتف</th>
+              <th>المدينة والعنوان</th>
+              <th>مستحقات معلقة لنا/عليهم</th>
+              <th>التحكم</th>
+            </tr>
+          </thead>
+          <tbody id="suppTableBody">
+            <!-- Dynamic suppliers elements -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         TAB 3: DELIVERY CAPTAINS
+         ========================================== -->
+    <div class="tab-pane" id="pane-caps">
+      <div class="pane-action-bar">
+        <input type="text" class="search-input-box" id="searchCapsInp" placeholder="ابحث باسم الكابتن..." oninput="filterCaps()">
+        <button class="btn-add" onclick="openAddCap()">🏍️ إضافة كابتن ديليفري</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>المعرف</th>
+              <th>اسم الكابتن</th>
+              <th>رقم الهاتف موبايل</th>
+              <th>نوع المركبة / رقم اللوحة</th>
+              <th>العمولات المكتسبة الحالية</th>
+              <th>الحالة</th>
+              <th>التحكم والطلب</th>
+            </tr>
+          </thead>
+          <tbody id="capsTableBody">
+            <!-- Dynamic captains elements -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==========================================
+     MODALS
+     ========================================== -->
+
+<!-- Customer Modal -->
+<div class="overlay" id="custModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="custModalTitle">تسجيل عميل جديد</span>
+      <button class="modal-close" onclick="closeModal('custModal')">✕</button>
+    </div>
+    <input type="hidden" id="custId">
+    <div class="form-group">
+      <label>اسم العميل الثنائي *</label>
+      <input type="text" id="custName" placeholder="مثال: يوسف جلال" required>
+    </div>
+    <div class="form-group">
+      <label>رقم هاتف الموبايل *</label>
+      <input type="text" id="custPhone" placeholder="مثال: 01023456789" required>
+    </div>
+    <div class="form-group">
+      <label>نقاط الولاء المسبقة</label>
+      <input type="number" id="custPoints" value="10" min="0">
+    </div>
+    <div class="form-group">
+      <label>العنوان الافتراضي (لتسهيل الدليفري)</label>
+      <input type="text" id="custAddress" placeholder="مثال: التجمع الخامس، شارع الـ 90، عمارة 12">
+    </div>
+    <button class="btn-add" style="width:100%; margin-top:10px;" onclick="saveCust()">حفظ جهة العميل 💾</button>
+  </div>
+</div>
+
+<!-- Supplier Modal -->
+<div class="overlay" id="suppModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="suppModalTitle">تسجيل مورد جديد</span>
+      <button class="modal-close" onclick="closeModal('suppModal')">✕</button>
+    </div>
+    <input type="hidden" id="suppId">
+    <div class="form-group">
+      <label>اسم المورد أو الشركة الضامنة *</label>
+      <input type="text" id="suppName" placeholder="مثال: مزارع النخيل للدجاج" required>
+    </div>
+    <div class="form-group">
+      <label>تخصص وخامات التوريد (مثال: لحوم، دواجن، عطارة)</label>
+      <input type="text" id="suppProduct" placeholder="دواجن مجمدة" required>
+    </div>
+    <div class="form-group">
+      <label>الموبايل وهيئة الاتصال *</label>
+      <input type="text" id="suppPhone" placeholder="0115655..." required>
+    </div>
+    <div class="form-group">
+      <label>العنوان والمدينة</label>
+      <input type="text" id="suppAddress" value="القاهرة، مصر">
+    </div>
+    <div class="form-group">
+      <label>المستحقات المتبقية له في ذمتنا (ج)</label>
+      <input type="number" id="suppDues" value="0">
+    </div>
+    <button class="btn-add" style="width:100%; margin-top:10px;" onclick="saveSupp()">حفظ المورد بالخزينة 🏢</button>
+  </div>
+</div>
+
+<!-- Captain Modal -->
+<div class="overlay" id="capModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="capModalTitle">إضافة كابتن ديليفري جديد</span>
+      <button class="modal-close" onclick="closeModal('capModal')">✕</button>
+    </div>
+    <input type="hidden" id="capId">
+    <div class="form-group">
+      <label>اسم كابتن التوصيل الكامل *</label>
+      <input type="text" id="capName" placeholder="مثال: كابتن محمود صبحي" required>
+    </div>
+    <div class="form-group">
+      <label>رقم هاتف الموبايل للتواصل *</label>
+      <input type="text" id="capPhone" placeholder="015562..." required>
+    </div>
+    <div class="form-group">
+      <label>المركبة ورقم اللوحة (مثال: دايون 4 / لوحة م ص 12)</label>
+      <input type="text" id="capVehicle" value="موتوسيكل دايون 4">
+    </div>
+    <div class="form-group">
+      <label>عمولة الوجبة للتوصيل الواحد (ج)</label>
+      <input type="number" id="capCommission" value="15" min="0">
+    </div>
+    <button class="btn-add" style="width:100%; margin-top:10px;" onclick="saveCap()">حفظ الكابتن بالأسطول 🏍️</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// DB helpers
+const DB = {
+  getUsers:   () => JSON.parse(localStorage.getItem('cs_users')   || '[]'),
+  getSession: () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession: () => localStorage.removeItem('cs_session'),
+  getCustomers: () => JSON.parse(localStorage.getItem('cs_customers') || '[]'),
+  saveCustomers:(d) => localStorage.setItem('cs_customers', JSON.stringify(d)),
+  getSuppliers: () => JSON.parse(localStorage.getItem('cs_suppliers') || '[]'),
+  saveSuppliers:(d) => localStorage.setItem('cs_suppliers', JSON.stringify(d)),
+  getCaptains:  () => JSON.parse(localStorage.getItem('cs_captains')  || '[]'),
+  saveCaptains: (d) => localStorage.setItem('cs_captains', JSON.stringify(d)),
+};
+
+const session = DB.getSession();
+if (!session) { 
+  window.location.href = 'index.html'; 
+}
+
+function enforcePermissions() {
+  if (!session) return;
+  const role = session.role;
+  const page = window.location.pathname.split('/').pop() || 'crm.html';
+
+  const FORBIDDEN_PAGES = {
+    cashier: ['inventory.html', 'expenses.html', 'crm.html', 'settings.html'],
+    manager: ['inventory.html', 'settings.html', 'hr.html', 'pos.html'],
+    accountant: ['pos.html', 'orders.html', 'tables.html', 'delivery.html', 'settings.html']
+  };
+
+  const SAFE_PAGES = {
+    cashier: 'pos.html',
+    manager: 'dashboard.html',
+    accountant: 'dashboard.html',
+    admin: 'dashboard.html'
+  };
+
+  if (FORBIDDEN_PAGES[role] && FORBIDDEN_PAGES[role].includes(page)) {
+    window.location.href = SAFE_PAGES[role] || 'index.html';
+    return;
+  }
+
+  const navItems = document.querySelectorAll('.sidebar-nav .nav-item, .sidebar-nav button.nav-item');
+  navItems.forEach(item => {
+    const clickAttr = item.getAttribute('onclick') || '';
+    if (FORBIDDEN_PAGES[role]) {
+      const isForbidden = FORBIDDEN_PAGES[role].some(p => clickAttr.includes(p));
+      if (isForbidden) {
+        item.style.display = 'none';
+      }
+    }
+  });
+
+  // Hide empty section titles
+  const sections = document.querySelectorAll('.sidebar-nav .nav-section-title');
+  sections.forEach(sec => {
+    let next = sec.nextElementSibling;
+    let hasVisibleItem = false;
+    while (next && !next.classList.contains('nav-section-title')) {
+      if (next.classList.contains('nav-item') && next.style.display !== 'none') {
+        hasVisibleItem = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    if (!hasVisibleItem) {
+      sec.style.display = 'none';
+    }
+  });
+}
+window.addEventListener('DOMContentLoaded', enforcePermissions);
+
+const ROLES = { admin: 'أدمن', cashier: 'كاشير', manager: 'مدير' };
+const ROLE_ICONS = { admin:'👑', cashier:'💰', manager:'📊' };
+
+if (session) {
+  document.getElementById('userName').textContent  = session.fullName || session.username;
+  document.getElementById('userRole').textContent  = ROLES[session.role] || session.role;
+  document.getElementById('userAvatar').textContent = ROLE_ICONS[session.role] || '👤';
+}
+
+function updateDate() {
+  const now = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('topbarDate').textContent = now.toLocaleDateString('ar-EG', opts);
+}
+updateDate();
+
+// Initialize initial setup data seed lists
+function seedInitial() {
+  // تهيئة نظيفة للموردين والعملاء بدون داتا تجريبية فيك
+}
+seedInitial();
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.id === 'tab-' + tabId));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + tabId));
+  
+  if (tabId === 'cust') { renderCustomers(); }
+  else if (tabId === 'supp') { renderSuppliers(); }
+  else if (tabId === 'caps') { renderCaptains(); }
+}
+
+// ============================================================
+//  CUSTOMERS TAB
+// ============================================================
+function logGuardEvent(action, details, value = 0) {
+  try {
+    const logs = JSON.parse(localStorage.getItem('cs_guard_logs') || '[]');
+    const session = JSON.parse(localStorage.getItem('cs_session') || 'null');
+    logs.push({
+      id: Date.now() + Math.random().toString(36).substr(2, 5),
+      timestamp: new Date().toISOString(),
+      user: session ? session.username : 'النظام',
+      role: session ? session.role : 'سيستم',
+      action,
+      details,
+      value: parseFloat(value) || 0
+    });
+    localStorage.setItem('cs_guard_logs', JSON.stringify(logs));
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function renderCustomers() {
+  const list = DB.getCustomers();
+  const search = document.getElementById('searchCustInp').value.trim().toLowerCase();
+  const body = document.getElementById('custTableBody');
+
+  const filtered = list.filter(c => {
+    const nameStr = (c.name || '').toLowerCase();
+    const phoneStr = (c.phone || '').toString();
+    const addrStr = (c.address || '').toLowerCase();
+    return nameStr.includes(search) || phoneStr.includes(search) || addrStr.includes(search);
+  });
+
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:30px;">لا يوجد عملاء مسجلين متوافقين مع البحث</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map(c => `
+    <tr>
+      <td style="color:var(--muted); font-size:12px;">#${c.id}</td>
+      <td style="font-weight:700;">👤 ${c.name}</td>
+      <td>${c.phone}</td>
+      <td style="font-size:12px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${c.address || 'غير مدون'}">📍 ${c.address || '—'}</td>
+      <td style="font-weight:800; color:var(--gold);">${c.orders || 0} أوردر</td>
+      <td>
+        <span style="background:rgba(16,185,129,.12); color:var(--green); padding:3px 10px; border-radius:20px; font-weight:700; font-size:12px;">
+          ⭐️ ${c.points || 0} نقطة
+        </span>
+      </td>
+      <td>
+        <button style="background:none; border:none; cursor:pointer;" onclick="editCust(${c.id})">✏️</button>
+        <button style="background:none; border:none; cursor:pointer; margin-right:8px;" onclick="deleteCust(${c.id})">🗑</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterCust() { renderCustomers(); }
+
+function openAddCust() {
+  document.getElementById('custId').value = '';
+  document.getElementById('custName').value = '';
+  document.getElementById('custPhone').value = '';
+  document.getElementById('custPoints').value = '10';
+  document.getElementById('custAddress').value = '';
+  document.getElementById('custModalTitle').textContent = 'تسجيل عميل ولائي جديد';
+  openModal('custModal');
+}
+
+function editCust(id) {
+  const c = DB.getCustomers().find(item => item.id === id);
+  if (!c) return;
+  document.getElementById('custId').value = c.id;
+  document.getElementById('custName').value = c.name;
+  document.getElementById('custPhone').value = c.phone;
+  document.getElementById('custPoints').value = c.points || 0;
+  document.getElementById('custAddress').value = c.address || '';
+  document.getElementById('custModalTitle').textContent = 'تعديل بيانات العميل';
+  openModal('custModal');
+}
+
+function saveCust() {
+  const id = document.getElementById('custId').value;
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  const points = parseInt(document.getElementById('custPoints').value) || 0;
+  const address = document.getElementById('custAddress').value.trim();
+
+  if (!name || !phone) return showToast('يرجى ملأ الاسم والموبايل', 'error');
+
+  const customers = DB.getCustomers();
+  if (id) {
+    const idx = customers.findIndex(c => c.id == id);
+    if (idx >= 0) {
+      logGuardEvent('تعديل عميل', `تعديل بيانات العميل "${name}" (هاتف: ${phone} - نقاط: ${points})`);
+      customers[idx] = { id: parseInt(id), name, phone, orders: customers[idx].orders || 0, points, address };
+    }
+  } else {
+    logGuardEvent('تسجيل عميل جديد', `تم إنشاء ملف عميل جديد "${name}" (هاتف: ${phone})`);
+    customers.push({ id: Date.now(), name, phone, orders: 1, points, address });
+  }
+
+  DB.saveCustomers(customers);
+  closeModal('custModal');
+  showToast('تم حفظ جهة العميل بنجاح');
+  renderCustomers();
+}
+
+function deleteCust(id) {
+  const customers = DB.getCustomers();
+  const c = customers.find(item => item.id === id);
+  if (confirm('هل ترغب حقاً في إزالة ملف هذا العميل؟')) {
+    logGuardEvent('شطب عميل', `تم شطب ملف العميل "${c ? c.name : id}" هاتف (${c ? c.phone : 'unkn'}) نهائياً.`);
+    const updated = customers.filter(item => item.id !== id);
+    DB.saveCustomers(updated);
+    showToast('تم شطب العميل');
+    renderCustomers();
+  }
+}
+
+// ============================================================
+//  SUPPLIERS TAB
+// ============================================================
+function renderSuppliers() {
+  const list = DB.getSuppliers();
+  const search = document.getElementById('searchSuppInp').value.trim().toLowerCase();
+  const body = document.getElementById('suppTableBody');
+
+  const filtered = list.filter(s => {
+    const nameStr = (s.name || '').toLowerCase();
+    const productStr = (s.product || '').toLowerCase();
+    return nameStr.includes(search) || productStr.includes(search);
+  });
+
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:30px;">لا يوجد موردين مسجلين</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map(s => `
+    <tr>
+      <td style="color:var(--muted); font-size:12px;">#${s.id}</td>
+      <td style="font-weight:700;">🏢 ${s.name}</td>
+      <td>
+        <span style="background:var(--surface2); border:1px solid var(--border); padding:2px 10px; border-radius:12px; font-size:12px;">
+          🎒 ${s.product}
+        </span>
+      </td>
+      <td>${s.phone}</td>
+      <td>${s.address || 'غير مدون'}</td>
+      <td style="font-weight:900; color:var(--red);">${s.dues} ج</td>
+      <td>
+        <button style="background:none; border:none; cursor:pointer;" onclick="editSupp(${s.id})">✏️</button>
+        <button style="background:none; border:none; cursor:pointer; margin-right:8px;" onclick="deleteSupp(${s.id})">🗑</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterSupp() { renderSuppliers(); }
+
+function openAddSupp() {
+  document.getElementById('suppId').value = '';
+  document.getElementById('suppName').value = '';
+  document.getElementById('suppProduct').value = '';
+  document.getElementById('suppPhone').value = '';
+  document.getElementById('suppAddress').value = '';
+  document.getElementById('suppDues').value = '0';
+  document.getElementById('suppModalTitle').textContent = 'تسجيل شركة توريد ومورد جديدة';
+  openModal('suppModal');
+}
+
+function editSupp(id) {
+  const s = DB.getSuppliers().find(item => item.id === id);
+  if (!s) return;
+  document.getElementById('suppId').value = s.id;
+  document.getElementById('suppName').value = s.name;
+  document.getElementById('suppProduct').value = s.product;
+  document.getElementById('suppPhone').value = s.phone;
+  document.getElementById('suppAddress').value = s.address;
+  document.getElementById('suppDues').value = s.dues;
+  document.getElementById('suppModalTitle').textContent = 'تعديل بيانات المورد وتوسيع المعاملات';
+  openModal('suppModal');
+}
+
+function saveSupp() {
+  const id = document.getElementById('suppId').value;
+  const name = document.getElementById('suppName').value.trim();
+  const product = document.getElementById('suppProduct').value.trim();
+  const phone = document.getElementById('suppPhone').value.trim();
+  const address = document.getElementById('suppAddress').value.trim();
+  const dues = parseFloat(document.getElementById('suppDues').value) || 0;
+
+  if (!name || !product || !phone) return showToast('يرجى تعبئة كافة الحقول والنواقص', 'error');
+
+  const suppliers = DB.getSuppliers();
+  if (id) {
+    const idx = suppliers.findIndex(s => s.id == id);
+    if (idx >= 0) suppliers[idx] = { id: parseInt(id), name, product, phone, address, dues };
+  } else {
+    suppliers.push({ id: Date.now(), name, product, phone, address, dues });
+  }
+
+  DB.saveSuppliers(suppliers);
+  closeModal('suppModal');
+  showToast('تم حفظ حساب وبيانات المورد 🟢');
+  renderSuppliers();
+}
+
+function deleteSupp(id) {
+  if (confirm('هل ترغب في شطب المورد نهائياً من القوائم لدينا؟')) {
+    const suppliers = DB.getSuppliers().filter(s => s.id !== id);
+    DB.saveSuppliers(suppliers);
+    showToast('تم حذف المورد');
+    renderSuppliers();
+  }
+}
+
+// ============================================================
+//  DELIVERY CAPTAINS TAB
+// ============================================================
+function renderCaptains() {
+  const list = DB.getCaptains();
+  const search = document.getElementById('searchCapsInp').value.trim().toLowerCase();
+  const body = document.getElementById('capsTableBody');
+
+  const filtered = list.filter(c => {
+    const nameStr = (c.name || '').toLowerCase();
+    const phoneStr = (c.phone || '').toString();
+    return nameStr.includes(search) || phoneStr.includes(search);
+  });
+
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:30px;">لا يوجد كباتن توصيل مسجلين</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map(c => {
+    let stat = `<span style="background:rgba(16,185,129,.12); color:var(--green); font-size:12px; font-weight:700; padding:3px 10px; border-radius:20px;">متاح فري🟢</span>`;
+    if (c.status === 'busy') {
+      stat = `<span style="background:rgba(239,68,68,.12); color:var(--red); font-size:12px; font-weight:700; padding:3px 10px; border-radius:20px;">على الطريق مخرج 🛵🔴</span>`;
+    }
+
+    return `
+      <tr>
+        <td style="color:var(--muted); font-size:12px;">#${c.id}</td>
+        <td style="font-weight:700;">🏍️ ${c.name}</td>
+        <td>${c.phone}</td>
+        <td style="font-size:13px; color:var(--muted);">${c.vehicle || 'سكوتر / دراجة نارية'}</td>
+        <td style="font-weight:900; color:var(--gold);">${c.commission} ج عن الأوردر</td>
+        <td>${stat}</td>
+        <td>
+          <button style="background:none; border:none; cursor:pointer;" onclick="editCap(${c.id})">✏️</button>
+          <button style="background:none; border:none; cursor:pointer; margin-right:8px;" onclick="deleteCap(${c.id})">🗑</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterCaps() { renderCaptains(); }
+
+function openAddCap() {
+  document.getElementById('capId').value = '';
+  document.getElementById('capName').value = '';
+  document.getElementById('capPhone').value = '';
+  document.getElementById('capVehicle').value = 'موتوسيكل دايون 4';
+  document.getElementById('capCommission').value = '15';
+  document.getElementById('capModalTitle').textContent = 'إضافة كابتن ديليفري جديد لخدمات التوصيل';
+  openModal('capModal');
+}
+
+function editCap(id) {
+  const c = DB.getCaptains().find(item => item.id == id);
+  if (!c) return;
+  document.getElementById('capId').value = c.id;
+  document.getElementById('capName').value = c.name;
+  document.getElementById('capPhone').value = c.phone;
+  document.getElementById('capVehicle').value = c.vehicle;
+  document.getElementById('capCommission').value = c.commission;
+  document.getElementById('capModalTitle').textContent = 'تعديل عهدة وبيانات كابتن التوصيل';
+  openModal('capModal');
+}
+
+function saveCap() {
+  const id = document.getElementById('capId').value;
+  const name = document.getElementById('capName').value.trim();
+  const phone = document.getElementById('capPhone').value.trim();
+  const vehicle = document.getElementById('capVehicle').value.trim();
+  const commission = parseFloat(document.getElementById('capCommission').value) || 15;
+
+  if (!name || !phone) return showToast('يرجى كتابة الاسم ورقم الموبايل', 'error');
+
+  const captains = DB.getCaptains();
+  if (id) {
+    const idx = captains.findIndex(c => c.id == id);
+    if (idx >= 0) captains[idx] = { id: parseInt(id), name, phone, vehicle, commission, status: captains[idx].status };
+  } else {
+    captains.push({ id: Date.now(), name, phone, vehicle, commission, status: 'free' });
+  }
+
+  DB.saveCaptains(captains);
+  closeModal('capModal');
+  showToast('تم ترحيل الكابتن للأسطول ✅');
+  renderCaptains();
+}
+
+function deleteCap(id) {
+  if (confirm('هل ترغب حقاً في شطب الكابتن والتراجع عن تسجيله؟')) {
+    const captains = DB.getCaptains().filter(c => c.id !== id);
+    DB.saveCaptains(captains);
+    showToast('تم الحذف بنجاح');
+    renderCaptains();
+  }
+}
+
+// Modal management utilities
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2500);
+}
+
+function navigate(page) {
+  sessionStorage.setItem('intentional_nav', '1');
+  window.location.href = page;
+}
+
+function doLogout() {
+  if (confirm('هتسجل الخروج؟')) {
+    DB.clearSession();
+    window.location.href = 'index.html';
+  }
+}
+
+// Initial default tab load
+renderCustomers();
+</script>
+</body>
+</html>

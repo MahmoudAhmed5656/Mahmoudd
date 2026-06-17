@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — تسجيل الدخول</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+  :root {
+    --bg:        #09090b;
+    --surface:   #121214;
+    --surface2:  #18181b;
+    --border:    #222225;
+    --gold:      #ecd599;
+    --gold-dim:  #cca864;
+    --green:     #34d399;
+    --red:       #f87171;
+    --text:      #f4f4f5;
+    --muted:     #71717a;
+    --radius:    12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* خلفية متحركة فاخرة */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(236,213,153,.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(236,213,153,.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridMove 40s linear infinite;
+  }
+  @keyframes gridMove { to { background-position: 60px 60px; } }
+
+  .glow {
+    position: fixed;
+    width: 800px; height: 800px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(236,213,153,.05) 0%, transparent 65%);
+    top: -300px; left: -300px;
+    pointer-events: none; z-index: 0;
+    animation: glowPulse 8s ease-in-out infinite;
+  }
+  @keyframes glowPulse { 0%,100%{opacity:.5;transform:scale(1)} 50%{opacity:1;transform:scale(1.05)} }
+
+  /* البطاقة الفاخرة */
+  .card {
+    position: relative; z-index: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 56px 44px 44px;
+    width: 440px;
+    max-width: 95vw;
+    box-shadow: 0 40px 100px -20px rgba(0,0,0,0.8), inset 0 1px 0px rgba(255,255,255,0.03);
+  }
+
+  .logo-wrap {
+    text-align: center;
+    margin-bottom: 40px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .logo-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, #181c24, #0d0f14);
+    border: 1px solid var(--gold-dim);
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(236,213,153,.1);
+    transition: transform .15s, border-color .3s;
+  }
+  .logo-icon:active { transform: scale(.92); }
+  .logo-title {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    color: var(--text);
+  }
+  .logo-title span { color: var(--gold); }
+  .logo-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: .5px;
+  }
+  /* نقاط عداد الضغطات */
+  .tap-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    height: 8px;
+  }
+  .tap-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background .3s, transform .3s;
+  }
+  .tap-dot.active { background: var(--gold); transform: scale(1.4); }
+
+  /* فورم */
+  .form-group {
+    margin-bottom: 22px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+    letter-spacing: .3px;
+  }
+  .input-wrap {
+    position: relative;
+  }
+  .input-wrap .icon {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 44px 14px 18px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color .3s, box-shadow .3s;
+    direction: rtl;
+  }
+  input:focus {
+    border-color: var(--gold-dim);
+    box-shadow: 0 0 0 3px rgba(236,213,153,.05);
+  }
+  input::placeholder { color: var(--muted); font-size: 14px; }
+
+  .eye-btn {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 16px;
+    padding: 0;
+    line-height: 1;
+    transition: color .2s;
+  }
+  .eye-btn:hover { color: var(--text); }
+
+  .btn-login {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Cairo', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0d0f14;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: opacity .2s, transform .15s, box-shadow .2s;
+    box-shadow: 0 8px 30px rgba(236,213,153,.15);
+  }
+  .btn-login:hover { opacity: .95; transform: translateY(-1px); box-shadow: 0 12px 35px rgba(236,213,153,.25); }
+  .btn-login:active { transform: translateY(0); }
+  .btn-login:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  .error-msg {
+    background: rgba(248,113,113,.06);
+    border: 1px solid rgba(248,113,113,.15);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #fca5a5;
+    text-align: center;
+    margin-top: 18px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  .footer-text {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 36px;
+    letter-spacing: .5px;
+  }
+
+  /* ===== مودال إنشاء الحساب الفاخر ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(4,4,6,.85);
+    backdrop-filter: blur(10px);
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 44px 40px 36px;
+    width: 480px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 50px 100px -30px rgba(0,0,0,.9), inset 0 1px 0px rgba(255,255,255,0.03);
+    animation: modalIn .3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes modalIn { from{opacity:0;transform:scale(.97) translateY(15px)} to{opacity:1;transform:none} }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: .3px;
+  }
+  .modal-close {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: color .2s, border-color .2s;
+  }
+  .modal-close:hover { color: var(--text); border-color: var(--text); }
+
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .role-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 6px;
+    cursor: pointer;
+    text-align: center;
+    transition: all .2s;
+    color: var(--muted);
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .role-btn .role-icon { font-size: 22px; display: block; margin-bottom: 6px; }
+  .role-btn:hover { border-color: var(--gold-dim); color: var(--text); }
+  .role-btn.selected { border-color: var(--gold); color: var(--gold); background: rgba(236,213,153,.04); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 24px 0;
+  }
+
+  .success-msg {
+    background: rgba(52,211,153,.06);
+    border: 1px solid rgba(52,211,153,.15);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: #a7f3d0;
+    text-align: center;
+    margin-top: 18px;
+    display: none;
+  }
+  .success-msg.show { display: block; }
+
+  /* اللودينج */
+  .spinner {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(13,15,20,.3);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+    vertical-align: middle;
+    margin-left: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* شاشة التحميل الفخمة */
+  .loading-screen {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: var(--bg);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+  .loading-screen.show { display: flex; }
+  .loading-logo {
+    font-size: 56px;
+    animation: pulse 1.6s ease-in-out infinite;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+  .loading-bar-wrap {
+    width: 200px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .loading-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    border-radius: 2px;
+    animation: loadBar 1.6s ease-in-out infinite;
+  }
+  @keyframes loadBar { 0%{width:0%;margin-right:100%} 50%{width:60%;margin-right:0%} 100%{width:0%;margin-right:100%} }
+  .loading-text { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="glow"></div>
+
+<!-- شاشة التحميل -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">🏪</div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-text">جاري التحميل...</div>
+</div>
+
+<!-- بطاقة الدخول -->
+<div class="card" id="loginCard">
+  <div class="logo-wrap" id="logoWrap">
+    <div class="logo-icon">🏪</div>
+    <div class="logo-title">Cashier<span>System</span></div>
+    <div class="logo-sub">نظام إدارة المطعم المتكامل</div>
+    <div class="tap-dots">
+      <div class="tap-dot" id="dot1"></div>
+      <div class="tap-dot" id="dot2"></div>
+      <div class="tap-dot" id="dot3"></div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>اسم المستخدم</label>
+    <div class="input-wrap">
+      <span class="icon">👤</span>
+      <input type="text" id="username" placeholder="أدخل اسم المستخدم" autocomplete="off" />
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>كلمة المرور</label>
+    <div class="input-wrap">
+      <span class="icon">🔒</span>
+      <input type="password" placeholder="أدخل كلمة المرور" id="password" />
+      <button class="eye-btn" id="eyeBtn" tabindex="-1">👁️</button>
+    </div>
+  </div>
+
+  <button class="btn-login" id="loginBtn" onclick="doLogin()">دخول</button>
+  <div class="error-msg" id="errorMsg">اسم المستخدم أو كلمة المرور غلط</div>
+
+  <div class="footer-text">v1.0.0 — جميع الحقوق محفوظة</div>
+</div>
+
+<!-- مودال إنشاء حساب -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🎉 مرحباً! أنشئ حساب الأدمن</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label>اسم المستخدم</label>
+      <div class="input-wrap">
+        <span class="icon">👤</span>
+        <input type="text" id="newUsername" placeholder="مثال: ahmed_cashier" autocomplete="off" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>الاسم الكامل</label>
+      <div class="input-wrap">
+        <span class="icon">📝</span>
+        <input type="text" id="newFullName" placeholder="مثال: أحمد محمد" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>كلمة المرور</label>
+      <div class="input-wrap">
+        <span class="icon">🔒</span>
+        <input type="password" id="newPassword" placeholder="6 أحرف على الأقل" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>تأكيد كلمة المرور</label>
+      <div class="input-wrap">
+        <span class="icon">🔒</span>
+        <input type="password" id="confirmPassword" placeholder="أعد كتابة كلمة المرور" />
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <label style="margin-bottom:12px;display:block;">الصلاحية</label>
+    <div class="role-grid">
+      <button class="role-btn selected" data-role="admin" onclick="selectRole(this)">
+        <span class="role-icon">👑</span>أدمن
+      </button>
+      <button class="role-btn" data-role="cashier" onclick="selectRole(this)">
+        <span class="role-icon">💰</span>كاشير
+      </button>
+      <button class="role-btn" data-role="manager" onclick="selectRole(this)">
+        <span class="role-icon">📊</span>مدير
+      </button>
+      <button class="role-btn" data-role="accountant" onclick="selectRole(this)">
+        <span class="role-icon">📒</span>محاسب
+      </button>
+    </div>
+
+    <button class="btn-login" id="createBtn" onclick="createAccount()">إنشاء الحساب</button>
+    <div class="error-msg" id="modalError"></div>
+    <div class="success-msg" id="modalSuccess"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  DB Helpers — LocalStorage
+// ============================================================
+const DB = {
+  getUsers: () => JSON.parse(localStorage.getItem('cs_users') || '[]'),
+  saveUsers: (u) => localStorage.setItem('cs_users', JSON.stringify(u)),
+  setSession: (u) => localStorage.setItem('cs_session', JSON.stringify(u)),
+  getSession: () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession: () => localStorage.removeItem('cs_session'),
+};
+
+// ============================================================
+//  Bootstrap — أول تشغيل
+// ============================================================
+(function init() {
+  // لو فيه session فعّالة → روح للداشبورد
+  if (DB.getSession()) {
+    window.location.href = 'dashboard.html';
+    return;
+  }
+  // لو مفيش مستخدمين خالص → افتح المودال تلقائي
+  if (DB.getUsers().length === 0) {
+    setTimeout(() => openModal(true), 600);
+  }
+})();
+
+// ============================================================
+//  عداد الضغطات على اللوجو (3 مرات → إنشاء حساب)
+// ============================================================
+let tapCount = 0, tapTimer = null;
+document.getElementById('logoWrap').addEventListener('click', () => {
+  tapCount++;
+  updateDots(tapCount);
+  clearTimeout(tapTimer);
+  if (tapCount >= 3) {
+    tapCount = 0;
+    updateDots(0);
+    openModal(false);
+    return;
+  }
+  tapTimer = setTimeout(() => { tapCount = 0; updateDots(0); }, 1500);
+});
+
+function updateDots(n) {
+  for (let i = 1; i <= 3; i++) {
+    document.getElementById('dot' + i).classList.toggle('active', i <= n);
+  }
+}
+
+// ============================================================
+//  المودال
+// ============================================================
+let firstTimeSetup = false;
+function openModal(isFirst) {
+  firstTimeSetup = isFirst;
+  if (isFirst) {
+    document.querySelector('.modal-title').textContent = '🎉 مرحباً! أنشئ حساب الأدمن';
+  } else {
+    // تحقق من صلاحية المستخدم الحالي (لو مش أدمن ما يعرفش يضيف)
+    const session = DB.getSession();
+    if (session && session.role !== 'admin') {
+      showError('errorMsg', 'هذه الميزة للأدمن فقط');
+      return;
+    }
+    document.querySelector('.modal-title').textContent = '➕ إنشاء حساب جديد';
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('newUsername').focus();
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  clearForm();
+}
+function clearForm() {
+  ['newUsername','newFullName','newPassword','confirmPassword'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  hideMsg('modalError');
+  hideMsg('modalSuccess');
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector('[data-role="admin"]').classList.add('selected');
+}
+
+// ============================================================
+//  اختيار الدور
+// ============================================================
+function selectRole(btn) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+// ============================================================
+//  إنشاء حساب
+// ============================================================
+function createAccount() {
+  const username    = document.getElementById('newUsername').value.trim();
+  const fullName    = document.getElementById('newFullName').value.trim();
+  const password    = document.getElementById('newPassword').value;
+  const confirm     = document.getElementById('confirmPassword').value;
+  const roleBtn     = document.querySelector('.role-btn.selected');
+  const role        = roleBtn ? roleBtn.dataset.role : 'cashier';
+
+  if (!username || !fullName || !password || !confirm) {
+    return showError('modalError', 'من فضلك املأ جميع الحقول');
+  }
+  if (username.length < 3) return showError('modalError', 'اسم المستخدم 3 أحرف على الأقل');
+  if (password.length < 6) return showError('modalError', 'كلمة المرور 6 أحرف على الأقل');
+  if (password !== confirm) return showError('modalError', 'كلمتا المرور غير متطابقتين');
+
+  const users = DB.getUsers();
+  if (users.find(u => u.username === username)) {
+    return showError('modalError', 'اسم المستخدم موجود بالفعل');
+  }
+
+  const newUser = {
+    id: Date.now(),
+    username,
+    fullName,
+    password: btoa(password), // تشفير بسيط Base64
+    role,
+    createdAt: new Date().toISOString(),
+    active: true,
+  };
+  users.push(newUser);
+  DB.saveUsers(users);
+
+  hideMsg('modalError');
+  showSuccess('modalSuccess', `✅ تم إنشاء حساب "${fullName}" بنجاح!`);
+
+  setTimeout(() => {
+    closeModal();
+    if (firstTimeSetup) {
+      document.getElementById('username').value = username;
+      document.getElementById('password').focus();
+    }
+  }, 1600);
+}
+
+// ============================================================
+//  تسجيل الدخول
+// ============================================================
+function doLogin() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const btn      = document.getElementById('loginBtn');
+
+  if (!username || !password) {
+    return showError('errorMsg', 'من فضلك أدخل اسم المستخدم وكلمة المرور');
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = 'جاري التحقق <span class="spinner"></span>';
+
+  setTimeout(() => {
+    const users = DB.getUsers();
+    const user  = users.find(u =>
+      u.username === username &&
+      u.password === btoa(password) &&
+      u.active
+    );
+
+    if (!user) {
+      btn.disabled = false;
+      btn.innerHTML = 'دخول';
+      showError('errorMsg', 'اسم المستخدم أو كلمة المرور غلط');
+      document.getElementById('password').value = '';
+      return;
+    }
+
+    // حفظ الجلسة
+    DB.setSession({
+      id:       user.id,
+      username: user.username,
+      fullName: user.fullName,
+      role:     user.role,
+      loginAt:  new Date().toISOString(),
+    });
+
+    hideMsg('errorMsg');
+    document.getElementById('loadingScreen').classList.add('show');
+
+    setTimeout(() => {
+      window.location.href = 'dashboard.html';
+    }, 1400);
+  }, 800);
+}
+
+// ============================================================
+//  إظهار/إخفاء كلمة المرور
+// ============================================================
+document.getElementById('eyeBtn').addEventListener('click', () => {
+  const inp = document.getElementById('password');
+  const btn = document.getElementById('eyeBtn');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else                         { inp.type = 'password'; btn.textContent = '👁️'; }
+});
+
+// Enter يعمل login
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !document.getElementById('modalOverlay').classList.contains('open')) {
+    doLogin();
+  }
+});
+
+// ============================================================
+//  Helpers
+// ============================================================
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+  el.classList.remove('success-msg');
+}
+function showSuccess(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function hideMsg(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// إغلاق المودال بالضغط خارجه
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>

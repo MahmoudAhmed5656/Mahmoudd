@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashier System — سجل الفواتير والطلبات</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg:        #09090b;
+  --surface:   #121214;
+  --surface2:  #18181b;
+  --border:    #222225;
+  --gold:      #ecd599;
+  --gold-dim:  #cca864;
+  --green:     #34d399;
+  --red:       #f87171;
+  --blue:      #a5f3fc;
+  --purple:    #e9d5ff;
+  --text:      #f4f4f5;
+  --muted:     #71717a;
+  --radius:    12px;
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  z-index: 50;
+  transition: transform .3s;
+}
+
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sidebar-logo .icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--gold), #d97706);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(245,158,11,.25);
+}
+.sidebar-logo .name { font-size: 15px; font-weight: 900; line-height: 1.2; }
+.sidebar-logo .name span { color: var(--gold); }
+.sidebar-logo .ver { font-size: 10px; color: var(--muted); }
+
+.sidebar-user {
+  padding: 14px 16px; margin: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--purple), #6d28d9);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.user-info .uname { font-size: 13px; font-weight: 700; }
+.user-info .urole {
+  font-size: 11px; color: var(--gold); background: rgba(245,158,11,.1);
+  padding: 1px 8px; border-radius: 20px; display: inline-block; margin-top: 2px;
+}
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-section-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  cursor: pointer; transition: background .15s, color .15s;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  position: relative; text-decoration: none; border: none; background: none;
+  width: 100%; text-align: right; font-family: 'Inter', 'Cairo', sans-serif;
+}
+.nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active {
+  background: rgba(236, 213, 153, 0.04) !important;
+  color: var(--gold) !important;
+  border-right: 3px solid var(--gold) !important;
+  border-radius: 6px;
+}
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.btn-logout {
+  width: 100%; padding: 10px; background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.2); border-radius: 10px;
+  color: #fca5a5; font-family: 'Cairo', sans-serif; font-size: 14px;
+  font-weight: 600; cursor: pointer; transition: background .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-logout:hover { background: rgba(239,68,68,.2); }
+
+/* ============================================================
+   MAIN & TOPBAR
+============================================================ */
+.main {
+  flex: 1; margin-right: var(--sidebar-w);
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 28px; height: 64px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 40;
+}
+.topbar-title { font-size: 18px; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.topbar-date {
+  font-size: 13px; color: var(--muted); background: var(--surface2);
+  padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border);
+}
+
+.menu-toggle {
+  display: none; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 18px; color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-right: 0; }
+  .menu-toggle { display: block; }
+}
+
+/* ============================================================
+   CONTENT & CONTROLS
+============================================================ */
+.content { padding: 28px; flex: 1; }
+
+.filters-row {
+  display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;
+}
+.search-wrapper {
+  position: relative; flex: 1; min-width: 250px;
+}
+.search-wrapper input {
+  width: 100%; padding: 10px 38px 10px 14px; border-radius: 10px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  color: #fff; font-family: inherit; font-size: 13px; outline: none;
+}
+.search-wrapper input:focus { border-color: var(--gold); }
+.search-wrapper .icon {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: 14px; pointer-events: none;
+}
+
+.filter-select {
+  padding: 10px 14px; border-radius: 10px; background: var(--surface);
+  border: 1.5px solid var(--border); color: #fff; font-family: inherit; font-size: 13px;
+  outline: none; cursor: pointer; min-width: 160px;
+}
+.filter-select:focus { border-color: var(--gold); }
+
+/* ============================================================
+   DAILY GROUPS & ORDER CARDS
+============================================================ */
+.day-section {
+  margin-bottom: 32px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+}
+.day-header {
+  background: rgba(255,255,255,0.02); padding: 16px 20px;
+  border-bottom: 1.5px solid var(--border); display: flex; justify-content: space-between;
+  align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.day-title { font-size: 15px; font-weight: 700; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+.day-total-badge {
+  font-size: 13px; font-weight: 800; background: rgba(16,185,129,.1);
+  color: var(--green); border: 1px solid rgba(16,185,129,.2); padding: 5px 14px; border-radius: 8px;
+}
+
+.orders-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px; padding: 20px;
+}
+.order-card {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px; display: flex; flex-direction: column; gap: 12px; transition: transform .2s, border-color .2s;
+  position: relative;
+}
+.order-card:hover { transform: translateY(-2px); border-color: var(--muted); }
+
+.order-top {
+  display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border);
+  padding-bottom: 10px;
+}
+.order-id { font-size: 14px; font-weight: 800; color: #fff; }
+.order-time { font-size: 11px; color: var(--muted); }
+
+.type-badge {
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+}
+.type-badge.dine { background: rgba(59,130,246,.12); color: #93c5fd; }
+.type-badge.take { background: rgba(245,158,11,.12); color: #fcd34d; }
+.type-badge.delivery { background: rgba(139,92,246,.12); color: #c4b5fd; }
+
+.order-details {
+  font-size: 12px; background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.04);
+  padding: 10px; border-radius: 8px; line-height: 1.6;
+}
+.detail-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.detail-row:last-child { margin-bottom: 0; }
+.detail-label { color: var(--muted); font-weight: 600; }
+.detail-val { color: var(--text); font-weight: 700; }
+
+.items-list {
+  font-size: 12px; display: flex; flex-direction: column; gap: 6px; margin-top: 4px;
+}
+.item-li {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.02);
+}
+.item-name { font-weight: 600; }
+.item-qty { color: var(--gold); font-weight: 800; font-size: 11px; background: rgba(245,158,11,.1); padding: 1px 6px; border-radius: 4px; }
+.item-price { color: var(--muted); font-size: 11px; }
+
+.comment-box {
+  font-size: 11px; color: var(--muted); background: rgba(245,158,11,.05); border: 1px solid rgba(245,158,11,.1);
+  padding: 6px 10px; border-radius: 6px; display: flex; gap: 6px; align-items: center;
+}
+
+.order-bottom {
+  display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--border);
+  padding-top: 12px; margin-top: auto;
+}
+.order-total { font-size: 15px; font-weight: 900; color: var(--gold); }
+
+.btn-delete-order {
+  padding: 6px 12px; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.2);
+  border-radius: 8px; color: #fca5a5; font-size: 11px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; gap: 6px; transition: all .2s; font-family: inherit;
+}
+.btn-delete-order:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* toaster */
+.toast {
+  position: fixed; bottom: 20px; left: 20px; padding: 12px 20px;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-size: 13px; font-weight: 700; z-index: 9999;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: translateY(100px); opacity: 0;
+  transition: transform 0.3s, opacity 0.3s; display: flex; align-items: center; gap: 8px;
+}
+.toast.error { border-color: var(--red); background: #2d1e22; }
+.toast.show { transform: translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar" id="sidebar">
+
+  <div class="sidebar-logo">
+    <div class="icon">🏪</div>
+    <div>
+      <div class="name">Cashier<span>System</span></div>
+      <div class="ver">v1.0.0</div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <div class="uname" id="userName">—</div>
+      <div class="urole" id="userRole">—</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">الرئيسية</div>
+    <button class="nav-item" onclick="navigate('dashboard.html')">
+      <span class="nav-icon">📊</span> الداشبورد
+    </button>
+
+    <div class="nav-section-title">المبيعات</div>
+    <button class="nav-item" onclick="navigate('pos.html')">
+      <span class="nav-icon">🛒</span> الكاشير (POS)
+    </button>
+    <button class="nav-item active" onclick="navigate('orders.html')">
+      <span class="nav-icon">📝</span> سجل الفواتير والطلبات
+    </button>
+    <button class="nav-item" onclick="navigate('tables.html')">
+      <span class="nav-icon">🪑</span> الطاولات
+    </button>
+    <button class="nav-item" onclick="navigate('delivery.html')">
+      <span class="nav-icon">🛵</span> الديليفري
+    </button>
+
+    <div class="nav-section-title">المخزون</div>
+    <button class="nav-item" onclick="navigate('inventory.html')">
+      <span class="nav-icon">📦</span> المخزن والمشتريات
+    </button>
+
+    <div class="nav-section-title">الحسابات</div>
+    <button class="nav-item" onclick="navigate('accounts.html')">
+      <span class="nav-icon">💰</span> الحسابات اليومية
+    </button>
+    <button class="nav-item" onclick="navigate('expenses.html')">
+      <span class="nav-icon">💸</span> المصروفات
+    </button>
+
+    <div class="nav-section-title">الأشخاص</div>
+    <button class="nav-item" onclick="navigate('crm.html')">
+      <span class="nav-icon">👥</span> العملاء والموردين
+    </button>
+
+    <div class="nav-section-title">الإعدادات والأمان</div>
+    <button class="nav-item" onclick="navigate('settings.html')">
+      <span class="nav-icon">⚙️</span> الإعدادات والربط
+    </button>
+    <button class="nav-item" onclick="navigate('guard.html')">
+      <span class="nav-icon">🛡️</span> الرقابة والجارد
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="doLogout()">
+      🚪 تسجيل الخروج
+    </button>
+  </div>
+
+</aside>
+
+<!-- ============================================================
+     MAIN CONTAINER
+============================================================ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="topbar-title">📝 سجل فواتير المبيعات وجداول الأيام</h1>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-date" id="topbarDate">—</span>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <!-- FILTERS AND CONTROLS -->
+    <div class="filters-row">
+      <div class="search-wrapper">
+        <span class="icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="ابحث برقم الفاتورة، اسم العميل، الطاولة، أو السعر..." oninput="filterOrders()" />
+      </div>
+
+      <select class="filter-select" id="typeFilter" onchange="filterOrders()">
+        <option value="all">كل قنوات البيع 🌐</option>
+        <option value="dine">صالة ومطعم 🪑</option>
+        <option value="take">تيك أواي سفري 🥡</option>
+        <option value="delivery">توصيل ديليفري 🛵</option>
+      </select>
+    </div>
+
+    <!-- DAY BY DAY SHEETS WRAPPER -->
+    <div id="daysWrapper">
+      <!-- Generated dynamically -->
+    </div>
+
+  </main>
+
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  DB HELPERS (LocalStorage)
+// ============================================================
+const DB = {
+  getSession: () => JSON.parse(localStorage.getItem('cs_session') || 'null'),
+  clearSession: () => localStorage.removeItem('cs_session'),
+  getOrders: () => JSON.parse(localStorage.getItem('cs_orders') || '[]'),
+  saveOrders: (o) => localStorage.setItem('cs_orders', JSON.stringify(o))
+};
+
+// Auth Guard
+const session = DB.getSession();
+if (!session) {
+  window.location.href = 'index.html';
+}
+
+const ROLES = { admin: 'أدمن', cashier: 'كاشير', manager: 'مدير' };
+const ROLE_ICONS = { admin:'👑', cashier:'💰', manager:'📊' };
+
+function enforcePermissions() {
+  if (!session) return;
+  const role = session.role;
+  const page = window.location.pathname.split('/').pop() || 'orders.html';
+
+  const FORBIDDEN_PAGES = {
+    cashier: ['inventory.html', 'expenses.html', 'crm.html', 'settings.html'],
+    manager: ['inventory.html', 'settings.html', 'hr.html', 'pos.html'],
+    accountant: ['pos.html', 'orders.html', 'tables.html', 'delivery.html', 'settings.html']
+  };
+
+  const SAFE_PAGES = {
+    cashier: 'pos.html',
+    manager: 'dashboard.html',
+    accountant: 'dashboard.html',
+    admin: 'dashboard.html'
+  };
+
+  if (FORBIDDEN_PAGES[role] && FORBIDDEN_PAGES[role].includes(page)) {
+    window.location.href = SAFE_PAGES[role] || 'index.html';
+    return;
+  }
+
+  const navItems = document.querySelectorAll('.sidebar-nav .nav-item, .sidebar-nav button.nav-item');
+  navItems.forEach(item => {
+    const clickAttr = item.getAttribute('onclick') || '';
+    if (FORBIDDEN_PAGES[role]) {
+      const isForbidden = FORBIDDEN_PAGES[role].some(p => clickAttr.includes(p));
+      if (isForbidden) {
+        item.style.display = 'none';
+      }
+    }
+  });
+
+  // Hide empty section titles
+  const sections = document.querySelectorAll('.sidebar-nav .nav-section-title');
+  sections.forEach(sec => {
+    let next = sec.nextElementSibling;
+    let hasVisibleItem = false;
+    while (next && !next.classList.contains('nav-section-title')) {
+      if (next.classList.contains('nav-item') && next.style.display !== 'none') {
+        hasVisibleItem = true;
+        break;
+      }
+      next = next.nextElementSibling;
+    }
+    if (!hasVisibleItem) {
+      sec.style.display = 'none';
+    }
+  });
+}
+
+// Global user profile initialization
+if (session) {
+  document.getElementById('userName').textContent  = session.fullName || session.username;
+  document.getElementById('userRole').textContent  = ROLES[session.role] || session.role;
+  document.getElementById('userAvatar').textContent = ROLE_ICONS[session.role] || '👤';
+}
+
+// Show date
+document.getElementById('topbarDate').textContent = new Date().toLocaleDateString('ar-EG', {
+  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  enforcePermissions();
+  renderOrders();
+});
+
+// ============================================================
+//  RENDER ORDERS SHEET GROUPED BY DAY
+// ============================================================
+let allOrders = [];
+
+function renderOrders() {
+  allOrders = DB.getOrders();
+  filterOrders();
+}
+
+function filterOrders() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const typeFilter = document.getElementById('typeFilter').value;
+
+  // Filter list
+  let filtered = allOrders.filter(o => {
+    // filter type
+    if (typeFilter !== 'all' && o.type !== typeFilter) return false;
+
+    // filter query
+    if (q) {
+      const idMatch = String(o.id).toLowerCase().includes(q);
+      const customerMatch = o.customer && o.customer.toLowerCase().includes(q);
+      const phoneMatch = o.customerPhone && o.customerPhone.toLowerCase().includes(q);
+      const tableMatch = o.tableLabel && o.tableLabel.toLowerCase().includes(q);
+      const totalMatch = String(o.total).includes(q);
+      const itemMatch = o.items && o.items.some(it => it.name.toLowerCase().includes(q));
+
+      return (idMatch || customerMatch || phoneMatch || tableMatch || totalMatch || itemMatch);
+    }
+    return true;
+  });
+
+  // Group by date
+  const groups = {};
+  filtered.forEach(o => {
+    // normalize order date representation
+    let dateStr = o.date;
+    if (!dateStr && o.createdAt) {
+      dateStr = o.createdAt.split('T')[0];
+    }
+    if (!dateStr) dateStr = 'تاريخ غير محدد';
+
+    if (!groups[dateStr]) {
+      groups[dateStr] = [];
+    }
+    groups[dateStr].push(o);
+  });
+
+  // Sort dates descending (newest days on top)
+  const sortedDates = Object.keys(groups).sort((a,b) => {
+    if (a === 'تاريخ غير محدد') return 1;
+    if (b === 'تاريخ غير محدد') return -1;
+    return new Date(b) - new Date(a);
+  });
+
+  const wrapper = document.getElementById('daysWrapper');
+  wrapper.innerHTML = '';
+
+  if (sortedDates.length === 0) {
+    wrapper.innerHTML = `
+      <div style="text-align:center; padding:50px; background:var(--surface); border-radius:16px; border:1px solid var(--border); color:var(--muted)">
+        <p style="font-size:24px; margin-bottom:10px;">🔍</p>
+        <p style="font-size:14px;">لا توجد أي فواتير أو طلبات بيع مسجلة تطابق محركات البحث حالياً.</p>
+      </div>`;
+    return;
+  }
+
+  sortedDates.forEach(dateStr => {
+    const dayOrders = groups[dateStr];
+    // Sort orders in the day newest first
+    dayOrders.sort((a,b) => {
+      const timeA = a.createdAt ? new Date(a.createdAt) : 0;
+      const timeB = b.createdAt ? new Date(b.createdAt) : 0;
+      return timeB - timeA;
+    });
+
+    const daySum = dayOrders.reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+
+    // Format Arabic title for date
+    let formattedDate = dateStr;
+    if (dateStr !== 'تاريخ غير محدد') {
+      const dObj = new Date(dateStr);
+      formattedDate = dObj.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    const daySectionHtml = `
+      <section class="day-section">
+        <div class="day-header">
+          <div class="day-title">📅 ${formattedDate} <span style="font-size:12px; color:var(--muted); font-weight:normal;">(${dayOrders.length} فاتورة)</span></div>
+          <div class="day-total-badge">إجمالي اليوم: ${daySum.toLocaleString('ar-EG')} ج</div>
+        </div>
+        <div class="orders-grid">
+          ${dayOrders.map(o => {
+            const typesObj = { dine: 'صالة 🪑', take: 'سفري 🥡', delivery: 'ديليفري 🛵' };
+            const typeText = typesObj[o.type] || o.type;
+
+            // Items text
+            const itemsHtml = o.items ? o.items.map(it => `
+              <div class="item-li">
+                <span class="item-name">${it.name}</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="item-qty">${it.qty}x</span>
+                  <span class="item-price">${it.price} ج</span>
+                </div>
+              </div>
+            `).join('') : '';
+
+            // Conditional client/table details block
+            let detailsHtml = '';
+            if (o.type === 'dine') {
+              detailsHtml = `
+                <div class="detail-row">
+                  <span class="detail-label">طاولة الطعام:</span>
+                  <span class="detail-val" style="color:var(--gold)">${o.tableLabel || 'غير محددة'}</span>
+                </div>
+              `;
+            } else if (o.type === 'delivery') {
+              detailsHtml = `
+                <div class="detail-row">
+                  <span class="detail-label">العميل:</span>
+                  <span class="detail-val">${o.customer || '—'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">المحمول:</span>
+                  <span class="detail-val">${o.customerPhone || '—'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">العنوان:</span>
+                  <span class="detail-val" style="font-size:11px; max-width:180px; text-align:left; word-break:break-all;">${o.dAddr || '—'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">الطيار:</span>
+                  <span class="detail-val" style="color:var(--blue)">🛵 ${o.dCapName || 'معلق'}</span>
+                </div>
+              `;
+            } else {
+              detailsHtml = `
+                <div class="detail-row">
+                  <span class="detail-label">طلب سفري مباشر</span>
+                  <span class="detail-val">كاشير المخرج</span>
+                </div>
+              `;
+            }
+
+            // formatting order creation time
+            let timeStr = '—';
+            if (o.createdAt) {
+              const dateObj = new Date(o.createdAt);
+              timeStr = dateObj.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true });
+            }
+
+            return `
+              <div class="order-card" id="order-${o.id}">
+                <div class="order-top">
+                  <div>
+                    <span class="order-id">طلب #${o.id}</span>
+                    <span class="order-time" style="display:block; margin-top:2px;">🕒 ${timeStr}</span>
+                  </div>
+                  <span class="type-badge ${o.type}">${typeText}</span>
+                </div>
+
+                <div class="order-details">
+                  ${detailsHtml}
+                </div>
+
+                <div class="items-list">
+                  ${itemsHtml}
+                </div>
+
+                ${o.notes ? `
+                  <div class="comment-box">
+                    <span>💬</span>
+                    <span>${o.notes}</span>
+                  </div>
+                ` : ''}
+
+                <div class="order-bottom">
+                  <div class="order-total">${o.total} ج</div>
+                  <button class="btn-delete-order" onclick="deleteOrder('${o.id}')">
+                    🗑️ حذف الفاتورة
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+    wrapper.innerHTML += daySectionHtml;
+  });
+}
+
+// ============================================================
+//  DELETE FUNCTIONALITY
+// ============================================================
+function logGuardEvent(action, details, value = 0) {
+  try {
+    const logs = JSON.parse(localStorage.getItem('cs_guard_logs') || '[]');
+    const session = JSON.parse(localStorage.getItem('cs_session') || 'null');
+    logs.push({
+      id: Date.now() + Math.random().toString(36).substr(2, 5),
+      timestamp: new Date().toISOString(),
+      user: session ? session.username : 'النظام',
+      role: session ? session.role : 'سيستم',
+      action,
+      details,
+      value: parseFloat(value) || 0
+    });
+    localStorage.setItem('cs_guard_logs', JSON.stringify(logs));
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function deleteOrder(orderId) {
+  const currentSession = DB.getSession();
+  if (!currentSession) return;
+
+  if (currentSession.role === 'cashier') {
+    showToast('⚠️ يرجى العلم أنه غير مسموح للكاشير بحذف الفواتير المسجلة مالياً! الخدمة خاصة بالإدارة.', 'error');
+    return;
+  }
+
+  if (!confirm(`⚠️ هل أنت متأكد تماماً من تدمير وحذف الفاتورة #${orderId} نهائياً؟ هذا سيقوم بتحديث كافة الإحصائيات والأرباح تلقائياً.`)) {
+    return;
+  }
+
+  let orders = DB.getOrders();
+  const target = orders.find(o => String(o.id) === String(orderId));
+  const valCharged = target ? target.total : 0;
+  const payMethodName = target ? target.payMethod : 'kash';
+
+  const initialCount = orders.length;
+  orders = orders.filter(o => String(o.id) !== String(orderId));
+
+  if (orders.length < initialCount) {
+    logGuardEvent('إلغاء وحذف فاتورة', `قام بحذف وإلغاء الفاتورة #${orderId} نهائياً بقيمة ${valCharged} ج (طريقة دفع: ${payMethodName})`, valCharged);
+    DB.saveOrders(orders);
+    showToast('✅ تم حذف الطلب بالكامل وتصفية السجلات بنجاح!');
+    renderOrders();
+  } else {
+    showToast('❌ لم يتم العثور على الأوردر لحذفه', 'error');
+  }
+}
+
+// ============================================================
+//  UI UTILS & NAVIGATION
+// ============================================================
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast show';
+  if (type === 'error') {
+    toast.classList.add('error');
+  }
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3500);
+}
+
+function navigate(page) {
+  window.location.href = page;
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function doLogout() {
+  if (confirm('هل ترغب في تسجيل الخروج فعلاً؟')) {
+    DB.clearSession();
+    window.location.href = 'index.html';
+  }
+}
+</script>
+
+</body>
+</html>
